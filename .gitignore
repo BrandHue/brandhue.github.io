@@ -23,3 +23,6 @@ pnpm-debug.log*
 # jetbrains setting folder
 .idea/
 
+
+# Android app: kept out of the public site repository
+/mobile/

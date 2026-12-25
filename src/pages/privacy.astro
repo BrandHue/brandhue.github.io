@@ -1,0 +1,57 @@
+---
+import Base from '../layouts/Base.astro';
+
+const updated = '2026-12-25';
+const updatedText = new Date(updated).toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' });
+---
+<Base
+  title="Privacy Policy | BrandHue"
+  description="Privacy policy for the BrandHue Android app and brandhue.xyz. No accounts, no ads, no analytics. What you save stays on your device."
+>
+  <section class="section"><div class="wrap">
+    <p class="eyebrow">Updated <time datetime={updated}>{updatedText}</time></p>
+    <h1>Privacy<br />policy</h1>
+    <p class="lede">BrandHue does not collect or share personal data. There are no accounts, no ads and no analytics.</p>
+    <div class="text">
+      <p>This policy covers the BrandHue app for Android (xyz.brandhue.app) and the website brandhue.xyz. Both are made by the developer of BrandHue.</p>
+
+      <h2>The Android app</h2>
+      <p>All brand data is stored inside the app. The app does not ask for any Android permissions, including internet access, so it cannot send anything to us.</p>
+      <ul>
+        <li><strong>Saved palettes and colors</strong> are kept in the app's private storage on your phone.</li>
+        <li><strong>Searches</strong> run on your phone. They are not recorded.</li>
+        <li><strong>Copied codes</strong> go to the Android clipboard only when you tap to copy. The app does not read the clipboard by itself.</li>
+        <li><strong>Files and links you share or save</strong> go only to the app or folder you choose. A shared link contains the list of palettes and colors you saved, so anyone who has the link can see that list.</li>
+        <li><strong>Links to websites</strong>, such as brand guidelines, open in your browser. Those sites have their own privacy policies.</li>
+      </ul>
+      <p>If backup is turned on in your Android settings, Android may include your saved list in the backup of your device. Google handles that backup under your Google Account settings. We have no access to it.</p>
+
+      <h2>The website</h2>
+      <p>Saved palettes and colors are kept in your browser's local storage and are not sent to us. The website sets no cookies and loads no advertising or analytics scripts.</p>
+      <p>The website is hosted on GitHub Pages. GitHub logs the IP addresses of visitors for security purposes. See the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub Privacy Statement</a>.</p>
+
+      <h2>Keeping and deleting data</h2>
+      <p>We hold no data about you, so there is nothing for us to keep, protect or delete on our side. What you saved stays on your device until you remove it:</p>
+      <ul>
+        <li>In the app: press Clear all on the Saved screen, clear the app's storage in Android settings, or uninstall the app.</li>
+        <li>On the website: remove the items on the <a href="/saved/">Saved page</a>, or clear the site data in your browser.</li>
+      </ul>
+
+      <h2>Children</h2>
+      <p>BrandHue is not aimed at children. It collects no personal data from anyone, whatever their age.</p>
+
+      <h2>Changes</h2>
+      <p>If BrandHue starts to handle data differently, this page will change before the new version is released, and the date at the top will be updated.</p>
+
+      <h2>Contact</h2>
+      <p>For privacy questions, write to the developer email address shown on the BrandHue page on Google Play.</p>
+    </div>
+  </div></section>
+</Base>
+
+<style>
+  .lede { margin: 1.5rem 0 0; }
+  .text { max-width: 68ch; margin-top: 2.5rem; font-size: 1.1rem; line-height: 1.55; }
+  .text h2 { margin: 2.75rem 0 1rem; }
+  .text li + li { margin-top: 0.5rem; }
+</style>
