@@ -1,0 +1,171 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import BrandCard from '../../components/BrandCard.astro';
+import PostCard from '../../components/blog/PostCard.astro';
+import Brand from '../../components/blog/Brand.astro';
+import FamilyChart from '../../components/blog/FamilyChart.astro';
+import IndustryTable from '../../components/blog/IndustryTable.astro';
+import ContrastTable from '../../components/blog/ContrastTable.astro';
+import FamilyContrastTable from '../../components/blog/FamilyContrastTable.astro';
+import Codes from '../../components/blog/Codes.astro';
+import Photo from '../../components/blog/Photo.astro';
+import { bySlug } from '../../lib/brands';
+import { fmtDate, getPosts, postOg, postUrl, readingTime, type Post } from '../../lib/blog';
+
+export async function getStaticPaths() {
+  return (await getPosts()).map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+const { post } = Astro.props as { post: Post };
+const d = post.data;
+const { Content, headings } = await render(post);
+const toc = headings.filter((h) => h.depth === 2);
+const mentioned = d.brands.map((s) => {
+  const b = bySlug.get(s);
+  if (!b) throw new Error(`${post.id}: unknown brand "${s}" in frontmatter`);
+  return b;
+});
+const more = (await getPosts()).filter((p) => p.id !== post.id).slice(0, 3);
+const components = { Brand, FamilyChart, IndustryTable, ContrastTable, FamilyContrastTable, Codes, Photo };
+
+const abs = (p: string) => new URL(p, Astro.site).href;
+const image = `/og/${postOg(post)}.png`;
+const org = { '@type': 'Organization', name: 'BrandHue', url: abs('/'), logo: { '@type': 'ImageObject', url: abs('/icon-512.png') } };
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: d.title,
+    description: d.description,
+    image: abs(image),
+    datePublished: d.date.toISOString(),
+    dateModified: (d.updated ?? d.date).toISOString(),
+    author: org,
+    publisher: org,
+    mainEntityOfPage: abs(postUrl(post)),
+    articleSection: d.topic,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [['Home', '/'], ['Blog', '/blog/'], [d.title, postUrl(post)]].map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: abs(p) })),
+  },
+];
+---
+<Base title={d.title} description={d.description} image={image} jsonLd={jsonLd} article={{ published: d.date, modified: d.updated ?? d.date, section: d.topic }}>
+  <article>
+    <header>
+      <div class="wrap">
+        <nav class="crumbs mono" aria-label="Breadcrumb"><a href="/blog/">Blog</a> / <span>{d.topic}</span></nav>
+        <h1 class="rise">{d.title}</h1>
+        <p class="lede rise" style="animation-delay:.08s">{d.description}</p>
+        <p class="mono meta">
+          <time datetime={d.date.toISOString().slice(0, 10)}>{fmtDate(d.date)}</time>
+          {d.updated && <> · Updated <time datetime={d.updated.toISOString().slice(0, 10)}>{fmtDate(d.updated)}</time></>}
+          {` · ${readingTime(post)} min read`}
+        </p>
+      </div>
+      <div class="strip" aria-hidden="true">{d.colors.map((c, i) => <span style={`background:#${c};animation-delay:${i * 60}ms`}></span>)}</div>
+    </header>
+    <div class="wrap layout">
+      {toc.length > 1 && (
+        <nav class="toc" aria-label="On this page">
+          <p class="eyebrow">On this page</p>
+          <ol>{toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
+        </nav>
+      )}
+      <div class="prose"><Content components={components} /></div>
+    </div>
+  </article>
+
+  {mentioned.length > 0 && (
+    <section class="section top">
+      <div class="wrap">
+        <h2>Brands in this article</h2>
+        <div class="grid" style="margin-top:2rem">{mentioned.map((b) => <BrandCard brand={b} />)}</div>
+      </div>
+    </section>
+  )}
+  {more.length > 0 && (
+    <section class="section">
+      <div class="wrap">
+        <h2>Keep reading</h2>
+        <div class="more">{more.map((p) => <PostCard post={p} />)}</div>
+      </div>
+    </section>
+  )}
+</Base>
+
+<script>
+  // Highlight the section being read in the "On this page" list.
+  document.addEventListener('astro:page-load', () => {
+    const toc = document.querySelector<HTMLElement>('.toc');
+    if (!toc) return;
+    const items = [...toc.querySelectorAll<HTMLAnchorElement>('a')]
+      .map((link) => ({ link, heading: document.getElementById(decodeURIComponent(link.hash.slice(1)))! }))
+      .filter((x) => x.heading);
+    let current: HTMLAnchorElement | undefined;
+    let queued = false;
+
+    const update = () => {
+      queued = false;
+      // A section becomes current once its heading passes this line in the upper part of the screen.
+      const line = Math.min(innerHeight * 0.4, 260);
+      const next = items.findLast((x) => x.heading.getBoundingClientRect().top <= line)?.link;
+      if (next === current) return;
+      current?.removeAttribute('aria-current');
+      next?.setAttribute('aria-current', 'true');
+      current = next;
+      // Keep the item visible when the list is taller than the screen.
+      if (next && toc.scrollHeight > toc.clientHeight) toc.scrollTop = next.offsetTop - toc.clientHeight / 2;
+    };
+    const queue = () => {
+      if (!queued) { queued = true; requestAnimationFrame(update); }
+    };
+
+    const leave = new AbortController();
+    addEventListener('scroll', queue, { passive: true, signal: leave.signal });
+    addEventListener('resize', queue, { signal: leave.signal });
+    document.addEventListener('astro:before-swap', () => leave.abort(), { once: true });
+    update();
+  });
+</script>
+
+<style>
+  header { padding-top: 2rem; border-bottom: var(--line); }
+  .crumbs { font-size: 0.85rem; text-transform: uppercase; margin-bottom: 2rem; }
+  h1 { font-size: clamp(2.3rem, 6.5vw, 5.5rem); max-width: 17ch; text-wrap: balance; overflow-wrap: break-word; }
+  header .lede { margin: 1.5rem 0 0; }
+  .meta { font-size: 0.85rem; margin: 1.5rem 0 2.5rem; }
+  .strip { display: flex; height: 64px; border-top: var(--line); }
+  .strip span { flex: 1; animation: grow 0.7s var(--ease) both; transform-origin: bottom; }
+  @keyframes grow { from { transform: scaleY(0); } }
+  .layout { display: grid; grid-template-columns: 260px minmax(0, 720px); gap: clamp(2rem, 6vw, 6rem); padding-block: clamp(2rem, 5vw, 4rem); }
+  .toc { position: sticky; top: 96px; align-self: start; max-height: calc(100vh - 120px); overflow-y: auto; }
+  .toc ol { list-style: none; margin: 1rem 0 0; padding: 0; border-left: var(--line); }
+  .toc a { display: block; padding: 0.4rem 0 0.4rem 0.9rem; text-decoration: none; line-height: 1.25; font-size: 0.95rem; transition: background 0.15s, color 0.15s; }
+  .toc a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .toc a[aria-current] { background: var(--ink); color: var(--paper); }
+  .prose:only-child { grid-column: 1 / -1; max-width: 720px; }
+  .top { border-top: var(--line); }
+  .more { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1.75rem; margin-top: 2rem; }
+  @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } .toc { position: static; max-height: none; } }
+
+  .prose { font-size: 1.125rem; line-height: 1.65; }
+  .prose > :global(:first-child) { margin-top: 0; }
+  .prose :global(:is(p, ul, ol)) { margin: 0 0 1.25rem; }
+  .prose :global(li + li) { margin-top: 0.5rem; }
+  .prose :global(h2) { font-size: clamp(1.6rem, 3vw, 2.3rem); line-height: 1; text-transform: none; margin: 3rem 0 1.1rem; scroll-margin-top: 96px; }
+  .prose :global(h3) { font-size: 1.4rem; line-height: 1.1; margin: 2.25rem 0 0.8rem; scroll-margin-top: 96px; }
+  .prose :global(p a), .prose :global(li a) { text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .prose :global(p a:hover) { background: var(--ink); color: var(--paper); }
+  .prose :global(p code), .prose :global(li code) { background: #fff; border: 1.5px solid var(--ink); padding: 0.05em 0.3em; font-size: 0.85em; }
+  .prose :global(blockquote) { margin: 2rem 0; padding: 1.1rem 1.4rem; border: var(--line); box-shadow: var(--shadow); background: #fff; }
+  .prose :global(blockquote p:last-child) { margin: 0; }
+  .prose :global(pre) { padding: 1.25rem; overflow: auto; border: var(--line); font-size: 0.9rem; }
+  .prose :global(.tablewrap) { overflow-x: auto; border: var(--line); box-shadow: var(--shadow); background: #fff; margin: 2rem 0; }
+  .prose :global(table) { border-collapse: collapse; width: 100%; font-size: 0.95rem; line-height: 1.3; }
+  .prose :global(:is(th, td)) { text-align: left; padding: 0.6rem 0.8rem; }
+  .prose :global(th) { background: var(--ink); color: var(--paper); font: 700 0.75rem var(--mono); text-transform: uppercase; }
+  .prose :global(tbody tr + tr) { border-top: 1.5px solid #0003; }
+</style>

@@ -1,0 +1,358 @@
+---
+import Base from '../../layouts/Base.astro';
+import BrandCard from '../../components/BrandCard.astro';
+import { brands, bySlug, slugify, fmt, wcag, exportsFor, brandTitle, brandDescription, brandStory, displayName, type Brand } from '../../lib/brands';
+import { pinPath } from '../../lib/og';
+import BrandGuide from '../../components/BrandGuide.astro';
+import { brandGuide, poss } from '../../lib/brandcopy';
+import { apiPath } from '../../lib/api';
+import { getPosts, postUrl } from '../../lib/blog';
+
+export function getStaticPaths() {
+  return brands.map((brand) => ({ params: { slug: brand.slug }, props: { brand } }));
+}
+const { brand } = Astro.props as { brand: Brand };
+const p = brand.palette;
+const primary = p[0];
+const posts = (await getPosts()).filter((x) => x.data.brands.includes(brand.slug));
+const many = p.length > 1;
+const similar = brand.similar.map((s) => bySlug.get(s)!).filter(Boolean);
+const exports = exportsFor(brand);
+const industryUrl = brand.industry !== 'Other' ? `/industries/${slugify(brand.industry)}/` : null;
+
+const description = brandDescription(brand);
+const story = brandStory(brand);
+const peers = brand.peers.map(([slug]) => bySlug.get(slug)!).filter(Boolean);
+
+const guide = brandGuide(brand);
+const faq = [
+  {
+    q: `What ${many ? 'are' : 'is'} ${poss(brand.title)} brand color${many ? 's' : ''}?`,
+    a: many
+      ? `${brand.title} uses ${p.length} brand colors: ${p.map((s) => `#${s.hex} (${s.name})`).join(', ')}. The primary color is #${primary.hex}.`
+      : `${poss(brand.title)} brand color is #${primary.hex}, also written as ${fmt.rgb(primary)} or ${fmt.cmyk(primary)}.`,
+  },
+  {
+    q: `What is the Pantone color of ${brand.title}?`,
+    a: `The closest Pantone match to #${primary.hex} is ${primary.pantone.code} (ΔE ${primary.pantone.deltaE}). This is a calculated approximation; check ${poss(brand.title)} official brand guidelines for print work.`,
+  },
+  {
+    q: `Is ${poss(brand.title)} color accessible for text?`,
+    a: `#${primary.hex} has a contrast ratio of ${primary.contrast.white}:1 against white and ${primary.contrast.black}:1 against black. For text on this color, use ${primary.contrast.bestText === 'FFFFFF' ? 'white' : 'black'}.`,
+  },
+];
+if (guide) faq.push(...guide.faq);
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: new URL('/', Astro.site).href },
+      { '@type': 'ListItem', position: 2, name: 'Brands', item: new URL('/brands/', Astro.site).href },
+      { '@type': 'ListItem', position: 3, name: brand.title, item: new URL(`/brands/${brand.slug}/`, Astro.site).href },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+];
+const ink = `#${primary.contrast.bestText}`;
+const logoUrl = `/logos/${brand.slug}.svg`;
+
+const pinImage = pinPath(brand);
+const pinText = `${brand.title} brand color${many ? 's' : ''}: ${p.map((s) => `#${s.hex} ${s.name}`).join(', ')}. HEX, RGB, CMYK and Pantone codes on BrandHue.`.slice(0, 500);
+const pinUrl = `https://www.pinterest.com/pin/create/button/?${new URLSearchParams({
+  url: new URL(`/brands/${brand.slug}/`, Astro.site).href,
+  media: new URL(pinImage, Astro.site).href,
+  description: pinText,
+}).toString().replaceAll('+', '%20')}`;
+---
+<Base
+  title={brandTitle(brand)}
+  description={description}
+  jsonLd={jsonLd}
+  accent={primary.hex}
+  image={`/og/${brand.slug}.png`}
+  dataUrl={apiPath(brand)}
+>
+  <section class="hero" style={`background:#${primary.hex};color:${ink}`}>
+    <div class="wrap">
+      <nav class="crumbs mono" aria-label="Breadcrumb">
+        <a href="/brands/">Brands</a> / {industryUrl ? <a href={industryUrl}>{brand.industry}</a> : <span>{brand.title[0]}</span>}
+      </nav>
+      {brand.logoFull && <span class="herotile rise"><img src={logoUrl} alt={`${brand.title} logo`} /></span>}
+      {brand.logo && !brand.logoFull && <i class="herologo rise" style={`--logo:url(/logos/${brand.slug}.svg);background:${ink}`} aria-hidden="true"></i>}
+      <h1 class="rise" transition:name={`t-${brand.slug}`}>{brand.title}</h1>
+      <p class="lede rise" style="animation-delay:.1s">
+        {many ? `${p.length} brand colors` : 'Brand color'} · <button class="hexbtn mono" data-copy={`#${primary.hex}`}>#{primary.hex}</button>
+      </p>
+      <button type="button" class="btn save rise" style="animation-delay:.18s" data-pick={brand.slug} aria-pressed="false" aria-label={`Save ${brand.title}`}><span class="off">+ Save palette</span><span class="on">✓ Saved</span></button>
+    </div>
+    {many && (
+      <div class="strip" aria-hidden="true">
+        {p.map((s, i) => <span style={`background:#${s.hex};animation-delay:${i * 60}ms`}></span>)}
+      </div>
+    )}
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <h2>Palette</h2>
+      <div class="swatches">
+        {p.map((s, i) => (
+          <article class="swatch rise" style={`animation-delay:${i * 70}ms`}>
+            <button class="chipcolor" style={`background:#${s.hex};color:#${s.contrast.bestText}`} data-copy={`#${s.hex}`} aria-label={`Copy #${s.hex}`}>
+              <span class="mono">{i === 0 ? 'Primary' : `Color ${i + 1}`}</span>
+              <strong>#{s.hex}</strong>
+              <span class="copyhint mono">Click to copy</span>
+            </button>
+            <button type="button" class="pick" data-pick-color={`${s.hex}.${brand.slug}`} aria-pressed="false" aria-label={`Save color #${s.hex}`} title="Save color"></button>
+            <div class="info">
+              <h3>{s.name}</h3>
+              <dl>
+                <div><dt>HEX</dt><dd><button data-copy={`#${s.hex}`}>#{s.hex}</button></dd></div>
+                <div><dt>RGB</dt><dd><button data-copy={fmt.rgb(s)}>{s.rgb.join(', ')}</button></dd></div>
+                <div><dt>HSL</dt><dd><button data-copy={fmt.hsl(s)}>{s.hsl[0]}°, {s.hsl[1]}%, {s.hsl[2]}%</button></dd></div>
+                <div><dt>CMYK</dt><dd><button data-copy={fmt.cmyk(s)}>{s.cmyk.join(', ')}</button></dd></div>
+                <div><dt>Pantone≈</dt><dd><button data-copy={s.pantone.code}>{s.pantone.code}</button> <small title="CIEDE2000 distance: under 2 is barely visible">ΔE {s.pantone.deltaE}</small></dd></div>
+              </dl>
+            </div>
+          </article>
+        ))}
+      </div>
+      <div class="pin">
+        <a href={pinImage} target="_blank" rel="noopener">
+          <img src={pinImage} alt={`${brand.title} color palette: ${p.map((s) => `${s.name} #${s.hex}`).join(', ')}`} width="1000" height="1500" loading="lazy" decoding="async" data-pin-description={pinText} />
+        </a>
+        <div>
+          <h3>Save this palette</h3>
+          <p>{brand.title} color{many ? 's' : ''} as one image, sized for Pinterest.</p>
+          <div class="downloads">
+            <a class="btn pinit" href={pinUrl} target="_blank" rel="nofollow noopener">Save to Pinterest</a>
+            <a class="btn" href={pinImage} download={`${brand.slug}-color-palette.png`}>Download PNG</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap story">
+      <h2>About the {brand.title} color{many ? 's' : ''}</h2>
+      {story.map((t) => <p>{t}</p>)}
+      {brand.note && (
+        <aside>
+          <p>{brand.note.text}</p>
+          <a class="mono" href={brand.note.source} rel="nofollow noopener">Source: {new URL(brand.note.source).hostname.replace(/^www\./, '')}</a>
+        </aside>
+      )}
+      {posts.length > 0 && (
+        <p class="reads">Read more: {posts.map((x, i) => <>{i > 0 && ' · '}<a href={postUrl(x)}>{x.data.title}</a></>)}</p>
+      )}
+    </div>
+  </section>
+
+  {guide && <BrandGuide guide={guide} title={brand.title} />}
+  {brand.logo && (
+    <section class="section">
+      <div class="wrap">
+        <h2>{brand.title} logo</h2>
+        <div class="logos">
+          <figure class="lbox" style="background:#fff"><img src={logoUrl} alt={`${brand.title} logo in brand color #${primary.hex}`} width="160" height="160" loading="lazy" /><figcaption class="mono">On white</figcaption></figure>
+          <figure class="lbox" style={`background:#${primary.hex}`}><i style={`--logo:url(${logoUrl});background:${ink}`}></i><figcaption class="mono" style={`color:${ink}`}>On brand color</figcaption></figure>
+          <figure class="lbox" style="background:#0d0d0d"><i style={`--logo:url(${logoUrl});background:#fff`}></i><figcaption class="mono" style="color:#fff">On black</figcaption></figure>
+        </div>
+        <div class="downloads" data-logo={logoUrl} data-name={brand.slug} data-hex={primary.hex} data-full={brand.logoFull ? '1' : undefined}>
+          <button class="btn" data-dl="svg" data-fill="brand">SVG · color</button>
+          <button class="btn" data-dl="svg" data-fill="000000">SVG · black</button>
+          <button class="btn" data-dl="svg" data-fill="FFFFFF">SVG · white</button>
+          <button class="btn" data-dl="png" data-size="512" data-fill="brand">PNG · 512px</button>
+          <button class="btn" data-dl="png" data-size="1024" data-fill="brand">PNG · 1024px</button>
+          <button class="btn" data-dl="png" data-size="2048" data-fill="brand">PNG · 2048px</button>
+        </div>
+        <p class="mono note">Logo from {brand.logoFull ? <a href="https://commons.wikimedia.org" rel="noopener">Wikimedia Commons</a> : <a href="https://simpleicons.org" rel="noopener">Simple Icons</a>}. {brand.title} is a trademark of its owner; follow {brand.guidelines ? <a href={brand.guidelines} rel="nofollow noopener">their brand guidelines</a> : 'their brand guidelines'} when using it.</p>
+      </div>
+    </section>
+  )}
+
+  <section class="section">
+    <div class="wrap">
+      <h2>Contrast & accessibility</h2>
+      <p class="lede" style="margin:1rem 0 2rem">WCAG 2.2 contrast ratios for text on each color.</p>
+      <div class="contrast">
+        {p.map((s) => (
+          <div class="pair">
+            <div class="demo" style={`background:#${s.hex};color:#fff`}><strong>Aa</strong><span class="mono">{s.contrast.white}:1 · {wcag(s.contrast.white)}</span></div>
+            <div class="demo" style={`background:#${s.hex};color:#000`}><strong>Aa</strong><span class="mono">{s.contrast.black}:1 · {wcag(s.contrast.black)}</span></div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <h2>Export</h2>
+      <div class="tabs" data-tabs>
+        <div class="tablist" role="tablist">
+          {Object.keys(exports).map((k, i) => <button class="chip" role="tab" aria-pressed={i === 0 ? 'true' : 'false'} data-tab={i}>{k}</button>)}
+        </div>
+        {Object.entries(exports).map(([k, code], i) => (
+          <div class="panel" role="tabpanel" data-panel={i} hidden={i !== 0}>
+            <pre><code>{code}</code></pre>
+            <button class="btn" data-copy={code} data-label={`${k} snippet`}>Copy {k}</button>
+          </div>
+        ))}
+      </div>
+      <p class="mono note">For scripts and AI agents: <a href={apiPath(brand)} data-astro-reload>all codes as JSON</a>.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <h2>FAQ</h2>
+      <div class="faq">
+        {faq.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}
+      </div>
+      {(brand.guidelines || brand.source) && (
+        <p class="mono src">
+          Source: {brand.guidelines ? <a href={brand.guidelines} rel="nofollow noopener">official brand guidelines</a> : <a href={brand.source!} rel="nofollow noopener">{new URL(brand.source!).hostname}</a>}
+        </p>
+      )}
+    </div>
+  </section>
+
+  {peers.length > 1 && (
+    <section class="section">
+      <div class="wrap">
+        <h2>Closest in {brand.industry}</h2>
+        <div class="grid" style="margin-top:2rem">{peers.map((b) => <BrandCard brand={b} />)}</div>
+        <p style="margin-top:2rem"><a class="btn" href={industryUrl!}>All {brand.industry} brands →</a></p>
+      </div>
+    </section>
+  )}
+
+  {similar.length > 0 && (
+    <section class="section">
+      <div class="wrap">
+        <h2>Similar colors</h2>
+        <div class="grid" style="margin-top:2rem">{similar.map((b) => <BrandCard brand={b} />)}</div>
+      </div>
+    </section>
+  )}
+</Base>
+
+<script>
+  async function download(btn: HTMLButtonElement) {
+    const box = btn.closest<HTMLElement>('[data-logo]')!;
+    const { logo, name, hex } = box.dataset as Record<string, string>;
+    const keep = btn.dataset.fill === 'brand' && box.dataset.full;
+    const fill = btn.dataset.fill === 'brand' ? hex : btn.dataset.fill!;
+    let svg = await (await fetch(logo)).text();
+    if (!keep) {
+      // Monochrome output: force one fill on the root and drop per-shape fills.
+      svg = svg.replace(/\sfill="[^"]*"/g, '').replace(/fill:[^;"]+;?/g, '').replace('<svg ', `<svg fill="#${fill}" `);
+    }
+    const save = (blob: Blob, ext: string) => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${name}-logo-${fill.toLowerCase()}${btn.dataset.size ? `-${btn.dataset.size}` : ''}.${ext}`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    if (btn.dataset.dl === 'svg') return save(new Blob([svg], { type: 'image/svg+xml' }), 'svg');
+    const size = Number(btn.dataset.size);
+    const img = new Image(size, size);
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.replace('<svg ', `<svg width="${size}" height="${size}" `))}`;
+    await img.decode();
+    const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
+    canvas.getContext('2d')!.drawImage(img, 0, 0, size, size);
+    canvas.toBlob((b) => b && save(b, 'png'), 'image/png');
+  }
+  document.addEventListener('astro:page-load', () => {
+    document.querySelectorAll<HTMLButtonElement>('[data-dl]').forEach((b) => b.addEventListener('click', () => download(b)));
+    document.querySelectorAll<HTMLElement>('[data-tabs]').forEach((root) => {
+      root.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((btn) =>
+        btn.addEventListener('click', () => {
+          root.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          root.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== btn.dataset.tab));
+        }),
+      );
+    });
+  });
+</script>
+
+<style>
+  .hero { border-bottom: var(--line); padding-top: 2rem; overflow: hidden; }
+  .hero .wrap { padding-bottom: 3rem; }
+  .herotile { display: inline-grid; place-items: center; background: #fff; border: var(--line); padding: 1rem; margin-bottom: 1.5rem; }
+  .herotile img { height: clamp(48px, 7vw, 88px); width: auto; max-width: 60vw; }
+  .herologo { display: block; width: clamp(64px, 10vw, 120px); aspect-ratio: 1; margin-bottom: 1.5rem; -webkit-mask: var(--logo) center / contain no-repeat; mask: var(--logo) center / contain no-repeat; }
+  .logos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; margin: 2rem 0 1.5rem; }
+  .lbox { margin: 0; border: var(--line); box-shadow: var(--shadow); aspect-ratio: 4 / 3; display: grid; place-items: center; position: relative; }
+  .lbox img { width: 50%; height: 40%; object-fit: contain; }
+  .lbox i { width: 50%; height: 40%; transition: transform 0.3s var(--ease); }
+  .lbox img, .lbox i { transition: transform 0.3s var(--ease); }
+  .lbox i { -webkit-mask: var(--logo) center / contain no-repeat; mask: var(--logo) center / contain no-repeat; }
+  .lbox:hover img, .lbox:hover i { transform: scale(1.12) rotate(-3deg); }
+  .lbox figcaption { position: absolute; left: 0.8rem; bottom: 0.6rem; font-size: 0.7rem; text-transform: uppercase; }
+  .downloads { display: flex; flex-wrap: wrap; gap: 0.8rem; }
+  .note { font-size: 0.8rem; opacity: 0.75; margin-top: 1.25rem; max-width: 80ch; }
+  .story > p { max-width: 70ch; margin-top: 1.25rem; font-size: 1.1rem; line-height: 1.6; }
+  .story aside { max-width: 70ch; margin-top: 2rem; padding: 1.25rem 1.5rem; border: var(--line); box-shadow: var(--shadow); background: #fff; }
+  .story aside p { line-height: 1.6; margin: 0; }
+  .story aside a { display: inline-block; margin-top: 0.75rem; font-size: 0.8rem; }
+  .crumbs { font-size: 0.85rem; text-transform: uppercase; margin-bottom: 2rem; }
+  .hero h1 { word-break: break-word; }
+  .hero .lede { margin-top: 1rem; }
+  .save { margin-top: 1.5rem; color: var(--ink); }
+  .save[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+  .save .on, .save[aria-pressed='true'] .off { display: none; }
+  .save[aria-pressed='true'] .on { display: inline; }
+  .hexbtn { font: inherit; font-family: var(--mono); background: none; color: inherit; border: 2px solid currentColor; padding: 0 0.4rem; cursor: copy; }
+  .strip { display: flex; height: 64px; border-top: var(--line); }
+  .strip span { flex: 1; animation: grow 0.7s var(--ease) both; transform-origin: bottom; }
+  @keyframes grow { from { transform: scaleY(0); } }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; margin-top: 2rem; }
+  .swatch { position: relative; border: var(--line); background: #fff; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+  .chipcolor { all: unset; cursor: copy; height: 200px; padding: 1rem; display: flex; flex-direction: column; justify-content: space-between; border-bottom: var(--line); position: relative; }
+  .chipcolor strong { font-size: 2.4rem; letter-spacing: -0.02em; font-family: var(--mono); }
+  .chipcolor .copyhint { position: absolute; right: 1rem; bottom: 1.4rem; font-size: 0.7rem; opacity: 0; transform: translateY(-6px); transition: 0.2s var(--ease); }
+  .chipcolor:hover .copyhint, .chipcolor:focus-visible .copyhint { opacity: 1; transform: none; }
+  @media (max-width: 640px) { .chipcolor { height: 130px; } .chipcolor strong { font-size: 1.8rem; } }
+  .pin { display: flex; align-items: center; gap: clamp(1.25rem, 4vw, 3rem); margin-top: 3rem; }
+  .pin > a { flex: none; width: clamp(130px, 34vw, 240px); box-shadow: var(--shadow); transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease); }
+  .pin > a:hover, .pin > a:focus-visible { transform: translate(-4px, -4px) rotate(-1deg); box-shadow: 10px 10px 0 var(--ink); }
+  .pin img { width: 100%; height: auto; }
+  .pin h3 { font-size: clamp(1.4rem, 3vw, 2.2rem); text-transform: uppercase; }
+  .pin p { margin: 0.9rem 0 1.4rem; max-width: 40ch; line-height: 1.45; }
+  .pinit { background: #e60023; color: #fff; }
+  .swatch .pick { top: 0.8rem; right: 0.8rem; width: 40px; height: 40px; border-width: 3px; }
+  .swatch .pick:hover { transform: scale(1.15) rotate(-6deg); }
+  .info { padding: 1rem; }
+  .info h3 { font-size: 1.3rem; margin-bottom: 0.8rem; text-transform: none; }
+  dl { margin: 0; display: grid; gap: 0.15rem; }
+  dl div { display: grid; grid-template-columns: 6rem 1fr; align-items: baseline; border-top: 1.5px dashed #0003; padding-block: 0.35rem; }
+  dt { font: 700 0.75rem var(--mono); text-transform: uppercase; }
+  dd { margin: 0; font-family: var(--mono); }
+  dd button { all: unset; cursor: copy; border-bottom: 2px solid transparent; }
+  dd button:hover { border-color: var(--ink); }
+  dd small { opacity: 0.6; font-size: 0.75rem; }
+  .contrast { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; border: var(--line); }
+  .demo { padding: 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
+  .demo + .demo { border-left: var(--line); }
+  .demo strong { font-size: 2.5rem; }
+  .demo span { font-size: 0.75rem; }
+  .tablist { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 2rem 0 1rem; }
+  pre { background: var(--ink); color: var(--paper); padding: 1.25rem; overflow: auto; border: var(--line); box-shadow: 6px 6px 0 var(--accent); font-size: 0.9rem; margin: 0 0 1.25rem; }
+  .faq { margin-top: 2rem; border-top: var(--line); }
+  details { border-bottom: var(--line); padding: 1.1rem 0; }
+  summary { font-weight: 700; font-size: 1.2rem; cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
+  summary::after { content: '+'; font-family: var(--mono); transition: transform 0.2s var(--ease); }
+  details[open] summary::after { transform: rotate(45deg); }
+  details p { max-width: 70ch; line-height: 1.5; margin: 0.8rem 0 0; }
+  .src { font-size: 0.8rem; margin-top: 1.5rem; }
+</style>

@@ -1,0 +1,62 @@
+---
+title: The Most Popular Brand Colors, by the Numbers
+description: We sorted the lead colors of 3,492 brands. Blue wins, red comes second, and the ranking changes a lot from one industry to the next.
+date: 2026-12-23
+topic: Data study
+colors: ['0047FF', 'E10600', '0D0D0D', '00A651', '00A3A3', 'FF7A00', '7A2BFF', 'FFD400']
+brands: [google, facebook, youtube, uber, spotify, ups]
+---
+import { stats as s } from '../../lib/blog';
+
+Blue is the most popular brand color. Of the {s.total} brands in the BrandHue database, {s.family('blue')} lead with it, which is {s.familyPct('blue')} of the total. Red follows with {s.familyPct('red')} and black with {s.familyPct('black')}.
+
+Those three families cover more than half of all brands. The other nine share the rest, and some are almost empty: only {s.family('brown')} brands lead with brown.
+
+<Photo id="times-square" />
+
+## The full ranking
+
+<FamilyChart />
+
+Each brand is counted once, by the first color in its palette. Select a row to see every brand in that family.
+
+## Why blue is ahead
+
+People like it. When [YouGov asked respondents in ten countries](https://yougov.com/en-us/articles/12335-why-blue-worlds-favorite-color) for their favorite color in 2015, blue came first in every one of them, chosen by 23% to 33% of people and at least eight points ahead of any other color.
+
+Blue is also practical. Many blues are dark enough to carry white text, which matters for buttons and app icons. We looked at that in [White or Black Text on Brand Colors?](/blog/text-on-brand-colors/)
+
+One company tilts the count. Google uses the same `#4285F4` for a whole family of products, and {s.hex('4285F4')} entries in our data share it. Without them, blue still leads with {s.bluePctWithoutGoogle}.
+
+## The ranking depends on the industry
+
+Among the {s.bigIndustries.length} industries with at least 20 brands, blue is the clear leader in {s.ledBy('blue')} and red in {s.ledBy('red')}.
+
+<IndustryTable />
+
+Some patterns stand out:
+
+- **Shops and food lean red.** {s.inIndustry('Retail', 'red')} of retail brands and {s.inIndustry('Food & Beverage', 'red')} of food and drink brands lead with it.
+- **Travel is the bluest of the consumer fields.** {s.inIndustry('Travel', 'blue')} of travel brands lead with blue.
+- **Fashion avoids blue.** Black and red share first place with {s.inIndustry('Fashion', 'black')} each, and blue gets {s.inIndustry('Fashion', 'blue')}.
+- **AI companies pick blue or black.** Together the two cover more than half of the {s.label('AI')} brands we track.
+
+## The most repeated color codes
+
+Pure black, `#000000`, is the most common single code: {s.hex('000000')} brands lead with it. Google's `#4285F4` is second with {s.hex('4285F4')}, and pure red `#FF0000` is third with {s.hex('FF0000')}, including YouTube and several of its sub-brands.
+
+After that the numbers fall quickly. Most brands have a shade of their own, even when the family is crowded.
+
+## If you are choosing a color
+
+Check your own industry first, because the overall ranking hides large differences. Then decide whether you want to fit in or stand out. A blue finance app looks familiar. A purple or pink one is easier to spot in a list.
+
+You can browse the options by [industry](/industries/) or by [color](/colors/), and every brand page shows the closest competitor by color.
+
+## How we counted
+
+- The base is [Simple Icons](https://simpleicons.org), an open collection of brand icons, with additions of our own. It has far more software and developer brands than a sample of all companies would, so read the totals as "brands you meet online".
+- Sub-brands count separately. Google Maps and Google Drive are two entries.
+- We sort colors into twelve families by hue, saturation and lightness. Shades on a border, such as blue-green, could go either way.
+- Industries are assigned by us, one per brand.
+- The figures on this page come straight from our database and change when it does.

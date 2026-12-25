@@ -1,0 +1,28 @@
+---
+import Base from '../../layouts/Base.astro';
+import ListHero from '../../components/ListHero.astro';
+import { industries } from '../../lib/brands';
+---
+<Base image="/og/page-industries.png" title="Brand Colors by Industry" description="Explore brand color palettes grouped by industry: technology, finance, food, automotive, social media and more.">
+  <ListHero eyebrow={`${industries.length} industries`} title="Industries" lede="See which colors dominate each industry and find inspiration from your competitors." />
+  <section class="section">
+    <div class="wrap ind">
+      {industries.map((i) => (
+        <a href={`/industries/${i.slug}/`} class="row">
+          <strong>{i.name}</strong>
+          <span class="bar" aria-hidden="true">{i.brands.slice(0, 24).map((b) => <i style={`background:#${b.palette[0].hex}`}></i>)}</span>
+          <small class="mono">{i.brands.length}</small>
+        </a>
+      ))}
+    </div>
+  </section>
+</Base>
+<style>
+  .ind { border-top: var(--line); }
+  .row { display: grid; grid-template-columns: minmax(180px, 1fr) 2fr 3rem; align-items: center; gap: 1.5rem; padding: 1.1rem 0; border-bottom: var(--line); text-decoration: none; transition: padding 0.2s var(--ease); }
+  .row:hover { padding-left: 1rem; background: #fff; }
+  .row strong { font-size: clamp(1.3rem, 3vw, 2.2rem); text-transform: uppercase; letter-spacing: -0.02em; }
+  .bar { display: flex; height: 36px; border: 2px solid var(--ink); }
+  .bar i { flex: 1; }
+  @media (max-width: 640px) { .row { grid-template-columns: 1fr 3rem; } .bar { grid-column: 1 / -1; order: 3; } }
+</style>

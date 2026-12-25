@@ -1,0 +1,29 @@
+---
+// <ContrastTable brands={['spotify', ...]} />: white and black text on each brand's lead color.
+import { bySlug } from '../../lib/brands';
+interface Props { brands: string[] }
+const rows = Astro.props.brands.map((s) => bySlug.get(s) ?? (() => { throw new Error(`Unknown brand: ${s}`); })());
+const mark = (r: number) => (r >= 4.5 ? 'passes' : r >= 3 ? 'large only' : 'fails');
+---
+<div class="ct not-prose">
+  {rows.map((b) => {
+    const s = b.palette[0];
+    return (
+      <div class="row">
+        <a href={`/brands/${b.slug}/`}><strong>{b.title}</strong><span class="mono">#{s.hex}</span></a>
+        <div style={`background:#${s.hex};color:#fff`}><b>White text</b><span class="mono">{s.contrast.white}:1 {mark(s.contrast.white)}</span></div>
+        <div style={`background:#${s.hex};color:#000`}><b>Black text</b><span class="mono">{s.contrast.black}:1 {mark(s.contrast.black)}</span></div>
+      </div>
+    );
+  })}
+</div>
+<style>
+  .ct { border: var(--line); box-shadow: var(--shadow); margin: 2rem 0; background: #fff; }
+  .row { display: grid; grid-template-columns: 1fr 1fr 1fr; }
+  .row + .row { border-top: var(--line); }
+  .row > * { padding: 0.8rem; display: flex; flex-direction: column; gap: 0.25rem; justify-content: center; }
+  .row span { font-size: 0.78rem; }
+  a { text-decoration: none; border-right: var(--line); }
+  a:hover strong { text-decoration: underline; }
+  @media (max-width: 480px) { .row { grid-template-columns: 1fr 1fr; } a { grid-column: 1 / -1; border-right: 0; border-bottom: var(--line); } }
+</style>

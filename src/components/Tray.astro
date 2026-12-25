@@ -1,0 +1,118 @@
+---
+import { FORMATS } from '../lib/formats';
+---
+<aside class="tray" id="tray" aria-label="Saved palettes and colors" transition:persist hidden>
+  <div class="full">
+    <a class="count" href="/saved/"><span class="strip" aria-hidden="true"></span><span class="n" role="status"></span></a>
+    <button type="button" class="act" popovertarget="tray-menu">Download</button>
+    <button type="button" class="act" data-tray="link">Link</button>
+    <button type="button" class="act" data-tray="clear" aria-label="Clear everything saved">✕</button>
+    <div popover id="tray-menu" class="menu">
+      {FORMATS.map((f) => <button type="button" data-tray-format={f.id}>{f.label}</button>)}
+    </div>
+  </div>
+  <div class="gone" hidden>
+    <span>Nothing saved now</span>
+    <button type="button" class="act" data-tray="undo">Undo</button>
+  </div>
+</aside>
+
+<script>
+  import { canUndo, clear, copyLink, count, download, dropUndo, hexOf, onChange, paint, resolve, saved, toggleBrand, toggleColor, undo } from '../lib/collection';
+
+  let undoTimer: number;
+  async function render() {
+    const tray = document.getElementById('tray');
+    if (!tray) return;
+    const list = saved();
+    const n = count(list);
+    const full = tray.querySelector<HTMLElement>('.full')!;
+    const gone = tray.querySelector<HTMLElement>('.gone')!;
+    clearTimeout(undoTimer);
+    full.hidden = !n;
+    gone.hidden = !!n || !canUndo();
+    tray.hidden = full.hidden && gone.hidden;
+    // On /saved/ this bar is not shown, and the page has its own Undo.
+    if (!gone.hidden && !document.getElementById('mine')) undoTimer = window.setTimeout(dropUndo, 8000);
+    if (!n) return;
+    tray.querySelector('.n')!.textContent = `${n.toLocaleString('en')} saved`;
+    const strip = tray.querySelector<HTMLElement>('.strip')!;
+    const last = await resolve({ ...list, brands: list.brands.slice(-5) }).catch(() => ({ brands: [], colors: [] }));
+    const hexes = [...last.brands.map((b) => b.hexes[0]), ...list.colors.map(hexOf)].slice(-5);
+    strip.replaceChildren(...hexes.map((h) => Object.assign(document.createElement('i'), { style: `background:#${h}` })));
+  }
+
+  document.addEventListener('click', (e) => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-pick], [data-pick-color], [data-tray], [data-tray-format]');
+    if (!el) return;
+    if (el.dataset.pick) return toggleBrand(el.dataset.pick);
+    if (el.dataset.pickColor) return toggleColor(el.dataset.pickColor);
+    if (el.dataset.trayFormat) {
+      document.getElementById('tray-menu')?.hidePopover();
+      return void download(el.dataset.trayFormat, saved());
+    }
+    if (el.dataset.tray === 'link') void copyLink(saved());
+    if (el.dataset.tray === 'clear') clear();
+    if (el.dataset.tray === 'undo') undo();
+  });
+
+  // The A–Z list has thousands of brands, so its buttons are added per letter, just before it scrolls into view.
+  const lists = new IntersectionObserver((entries) => {
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting) continue;
+      lists.unobserve(target);
+      target.querySelectorAll<HTMLAnchorElement>('li > a').forEach((a) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'pick';
+        b.dataset.pick = a.pathname.split('/')[2];
+        b.setAttribute('aria-pressed', 'false');
+        b.setAttribute('aria-label', `Save ${a.textContent}`);
+        a.after(b);
+      });
+      paint(target);
+    }
+  }, { rootMargin: '800px' });
+
+  /** Counter next to "Saved" in the menu. */
+  function badge() {
+    const n = count(saved());
+    const el = document.getElementById('saved-count');
+    if (el) { el.textContent = String(n); el.hidden = !n; }
+  }
+  const init = () => {
+    paint();
+    badge();
+    lists.disconnect();
+    document.querySelectorAll('[data-pick-list]').forEach((s) => lists.observe(s));
+  };
+  onChange(() => { paint(); badge(); void render(); });
+  document.addEventListener('astro:after-swap', init);
+  init();
+  void render();
+</script>
+
+<style>
+  .tray { position: fixed; right: 1rem; bottom: 1rem; z-index: 30; border: var(--line); background: #fff; box-shadow: var(--shadow); font: 700 0.85rem var(--mono); text-transform: uppercase; animation: rise 0.35s var(--ease); }
+  .full, .gone { display: flex; align-items: stretch; min-height: 48px; }
+  [hidden] { display: none; }
+  .gone span { padding: 0 1rem; align-self: center; }
+  .count { display: flex; align-items: center; gap: 0.7rem; padding: 0 1rem; text-decoration: none; white-space: nowrap; }
+  .count:hover .n { text-decoration: underline; text-decoration-thickness: 3px; }
+  .strip { display: flex; }
+  .strip :global(i) { width: 18px; height: 26px; border: 2px solid var(--ink); margin-left: -2px; }
+  .act { all: unset; box-sizing: border-box; display: grid; place-items: center; padding: 0 1rem; min-width: 48px; border-left: var(--line); cursor: pointer; transition: background 0.15s, color 0.15s; }
+  .act:hover, .menu button:hover { background: var(--ink); color: var(--paper); }
+  .act:focus-visible, .menu button:focus-visible, .count:focus-visible { outline: 3px solid #0047ff; outline-offset: -6px; }
+  .menu { position: fixed; inset: auto 1rem calc(1rem + 62px) auto; margin: 0; padding: 0; border: var(--line); background: #fff; color: var(--ink); box-shadow: var(--shadow); font: inherit; text-transform: none; min-width: 210px; max-height: calc(100dvh - 100px); }
+  .menu button { all: unset; display: block; box-sizing: border-box; width: 100%; padding: 0.6rem 1rem; cursor: pointer; }
+  .menu button + button { border-top: 1.5px solid #0002; }
+  @media (max-width: 520px) {
+    .tray { left: 0.75rem; right: 0.75rem; bottom: 0.75rem; font-size: 0.75rem; }
+    .count { flex: 1; padding: 0 0.7rem; }
+    .gone span { flex: 1; }
+    .act { padding: 0 0.7rem; min-width: 44px; }
+    .menu { right: 0.75rem; }
+  }
+  @media print { .tray { display: none; } }
+</style>

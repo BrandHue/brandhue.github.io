@@ -1,0 +1,29 @@
+---
+import Base from '../../layouts/Base.astro';
+import ListHero from '../../components/ListHero.astro';
+import { families } from '../../lib/brands';
+---
+<Base image="/og/page-colors.png" title="Brand Colors by Color" description="Find brands by color: red, orange, yellow, green, blue, purple, pink, black and more, with HEX, RGB, CMYK and Pantone codes.">
+  <ListHero eyebrow="12 color families" title="Colors" lede="Every brand, sorted by the hues in its palette." />
+  <section class="section">
+    <div class="wrap fams">
+      {families.map((f) => (
+        <a href={`/colors/${f.name}/`}>
+          <span class="bar">{f.brands.slice(0, 40).map((b) => <i style={`background:#${b.palette.find((p) => p.family === f.name)!.hex}`}></i>)}</span>
+          <strong>{f.name} brands</strong>
+          <small class="mono">{f.brands.length}</small>
+        </a>
+      ))}
+    </div>
+  </section>
+</Base>
+<style>
+  .fams { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; }
+  .fams a { border: var(--line); box-shadow: var(--shadow); background: #fff; text-decoration: none; display: grid; grid-template-columns: 1fr auto; padding-bottom: 1rem; transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease); }
+  .fams a:hover { transform: translate(-4px, -4px); box-shadow: 10px 10px 0 var(--ink); }
+  .bar { grid-column: 1 / -1; display: flex; height: 140px; border-bottom: var(--line); margin-bottom: 1rem; }
+  .bar i { flex: 1; transition: flex 0.3s var(--ease); }
+  .bar i:hover { flex: 6; }
+  strong { padding-left: 1rem; text-transform: uppercase; font-size: 1.4rem; }
+  small { padding-right: 1rem; align-self: center; }
+</style>

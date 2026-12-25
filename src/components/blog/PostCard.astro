@@ -1,0 +1,27 @@
+---
+import { fmtDate, postUrl, readingTime, type Post } from '../../lib/blog';
+interface Props { post: Post; heading?: 'h2' | 'h3' }
+const { post, heading: H = 'h3' } = Astro.props;
+const d = post.data;
+---
+<a class="post" href={postUrl(post)}>
+  <div class="bars" aria-hidden="true">{d.colors.map((c) => <span style={`background:#${c}`}></span>)}</div>
+  <div class="body">
+    <p class="eyebrow">{d.topic}</p>
+    <H>{d.title}</H>
+    <p class="desc">{d.description}</p>
+    <p class="mono meta"><time datetime={d.date.toISOString().slice(0, 10)}>{fmtDate(d.date)}</time> · {readingTime(post)} min read</p>
+  </div>
+</a>
+<style>
+  .post { display: flex; flex-direction: column; border: var(--line); background: #fff; box-shadow: var(--shadow); text-decoration: none; transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease); }
+  .post:hover, .post:focus-visible { transform: translate(-4px, -4px); box-shadow: 10px 10px 0 var(--ink); outline: none; }
+  .bars { display: flex; height: 130px; border-bottom: var(--line); }
+  .bars span { flex: 1; transition: flex 0.35s var(--ease); }
+  .post:hover .bars span:nth-child(odd) { flex: 1.8; }
+  .body { padding: 1.25rem; display: flex; flex-direction: column; flex: 1; }
+  .body p { margin: 0; }
+  .body :is(h2, h3) { font-size: clamp(1.5rem, 2.4vw, 2rem); line-height: 1; margin: 0.7rem 0 0.9rem; text-transform: none; }
+  .desc { line-height: 1.45; }
+  .body .meta { font-size: 0.75rem; margin-top: auto; padding-top: 1.25rem; }
+</style>

@@ -1,0 +1,43 @@
+---
+import Base from '../../layouts/Base.astro';
+import ListHero from '../../components/ListHero.astro';
+import BrandCard from '../../components/BrandCard.astro';
+import HubContent from '../../components/HubContent.astro';
+import { industryCopy, faqJsonLd } from '../../lib/hubcopy';
+import { industries, industryLabel, leadFamilies, listJsonLd } from '../../lib/brands';
+
+export function getStaticPaths() {
+  return industries.map((i) => ({ params: { slug: i.slug }, props: { industry: i } }));
+}
+const { industry } = Astro.props as { industry: (typeof industries)[number] };
+const list = [...industry.brands].sort((a, b) => Number(b.curated) - Number(a.curated) || a.title.localeCompare(b.title));
+const fams = leadFamilies(list);
+const label = industryLabel(industry.name);
+const pct = (n: number) => `${Math.round((n / list.length) * 100)}%`;
+const top = fams[0];
+const copy = industryCopy(industry.name);
+const [intro, ...more] = copy.paragraphs;
+---
+<Base
+  jsonLd={[...listJsonLd(Astro.site!, Astro.url.pathname, `${industry.name} brand colors`, list, [['Home', '/'], ['Industries', '/industries/'], [industry.name, `/industries/${industry.slug}/`]]), faqJsonLd(copy.faq)]}
+  image={`/og/page-industry-${industry.slug}.png`}
+  title={`${industry.name} Brand Colors — ${industry.brands.length} Palettes`}
+  description={`Color palettes of ${industry.brands.length} ${label} brands with HEX, RGB, CMYK and Pantone codes. The most common primary color in ${label} is ${top[0]}.`}
+>
+  <ListHero
+    eyebrow={`Industry · ${industry.brands.length} brands`}
+    title={industry.name}
+    lede={`${pct(top[1])} of ${label} brands use ${top[0]} as their primary color${fams.length > 2 ? `, followed by ${fams[1][0]} (${pct(fams[1][1])}) and ${fams[2][0]} (${pct(fams[2][1])})` : ''}.`}
+    color={list[0].palette[0].hex}
+  />
+  <HubContent sections={[intro]} bars={copy.bars} barsTitle={copy.barsTitle} />
+  <section class="section">
+    <div class="wrap"><h2 class="gh">All {industry.brands.length} {label} brands</h2></div>
+    <div class="wrap grid">{list.map((b) => <BrandCard brand={b} />)}</div>
+  </section>
+  <HubContent sections={more} faq={copy.faq} />
+</Base>
+
+<style>
+  .gh { margin-bottom: 2rem; }
+</style>

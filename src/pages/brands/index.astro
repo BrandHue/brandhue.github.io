@@ -1,0 +1,55 @@
+---
+import Base from '../../layouts/Base.astro';
+import ListHero from '../../components/ListHero.astro';
+import { brands, letters, listJsonLd } from '../../lib/brands';
+---
+<Base jsonLd={listJsonLd(Astro.site!, '/brands/', 'All brand colors A–Z', brands, [['Home', '/'], ['Brands', '/brands/']])} image="/og/page-brands.png" title="All Brand Colors A–Z" description={`Browse the color palettes of ${brands.length.toLocaleString('en')} brands from A to Z, with HEX, RGB, CMYK and Pantone codes.`}>
+  <ListHero eyebrow={`${brands.length.toLocaleString('en')} brands`} title="Brands A–Z" lede="Press + to save the palettes you need, then export them together." />
+  <p class="wrap allrow"><a class="btn" href="/downloads/">↓ Download all {brands.length.toLocaleString('en')} brands</a></p>
+  <nav class="letters wrap" aria-label="Letters">
+    {letters.map((l) => <a class="chip" href={`#${l.slug}`}>{l.letter}</a>)}
+  </nav>
+  <div class="wrap az">
+    {letters.map((l) => (
+      <section id={l.slug} data-pick-list style={`--n:${l.brands.length}`}>
+        <h2>{l.letter}</h2>
+        <ul>
+          {l.brands.map((b) => (
+            <li><a href={`/brands/${b.slug}/`}><i style={`background:#${b.palette[0].hex}`}></i>{b.title}</a></li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</Base>
+{/* Global on purpose: scoped styles add an attribute to all ~10,000 elements, almost half of the HTML. */}
+<style is:global>
+  .letters { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-block: 1.5rem; position: sticky; top: 64px; background: var(--paper); z-index: 5; border-bottom: var(--line); }
+  /* One scrollable row where the letters do not fit: a wrapped bar would cover the letter heading after a jump. */
+  @media (max-width: 1239px) {
+    .letters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+    .letters .chip { flex: none; }
+  }
+  /* Every link stays in the HTML; the browser only lays out letters near the screen.
+     --n is the number of brands, so the estimated height keeps the scrollbar steady. */
+  .az { --cols: 1; }
+  .az section {
+    padding-block: 2.5rem; border-bottom: var(--line); scroll-margin-top: 150px;
+    content-visibility: auto; contain-intrinsic-block-size: auto calc(clamp(3rem, 8vw, 6rem) * 0.92 + 1.5rem + var(--n) / var(--cols) * 28.4px);
+  }
+  @media (min-width: 504px) { .az { --cols: 2; } }
+  @media (min-width: 756px) { .az { --cols: 3; } }
+  @media (min-width: 1008px) { .az { --cols: 4; } }
+  @media (min-width: 1260px) { .az { --cols: 5; } }
+  .az h2 { font-size: clamp(3rem, 8vw, 6rem); }
+  .az ul { list-style: none; padding: 0; margin: 1.5rem 0 0; columns: 220px; column-gap: 2rem; }
+  .allrow { margin-block: 1.5rem 0; }
+  .az li { break-inside: avoid; position: relative; padding-right: 2rem; }
+  .az .pick { right: 0; top: 50%; translate: 0 -50%; width: 24px; height: 24px; font-size: 0.85rem; opacity: 0.45; }
+  .az li:hover .pick, .az .pick:focus-visible, .az .pick[aria-pressed='true'] { opacity: 1; }
+  .az li:has(.pick[aria-pressed='true']) a { font-weight: 700; }
+  .az a { display: flex; align-items: center; gap: 0.6rem; text-decoration: none; padding: 0.25rem 0; }
+  .az a:hover { text-decoration: underline; text-decoration-thickness: 3px; }
+  .az i { width: 14px; height: 14px; border: 2px solid var(--ink); flex: none; transition: transform 0.2s var(--ease); }
+  .az a:hover i { transform: scale(1.5) rotate(45deg); }
+</style>

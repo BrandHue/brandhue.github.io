@@ -1,0 +1,217 @@
+---
+import Base from '../layouts/Base.astro';
+import { FORMATS } from '../lib/formats';
+---
+{/* Every visitor sees different content here, so the page stays out of search. */}
+<Base noindex title="Saved Palettes & Colors" description="The brand palettes and colors you saved on BrandHue, ready to copy, share and export.">
+  <section class="section" id="mine">
+    <div class="wrap">
+      <p class="eyebrow" id="mine-count">Palettes and colors you keep</p>
+      <div class="top">
+        <h1 id="mine-title">Saved</h1>
+        <div class="acts">
+          <button type="button" class="btn" id="undo" hidden>↶ Undo</button>
+          <button type="button" class="btn" id="save-shared" hidden>+ Save all to mine</button>
+          <button type="button" class="btn" id="copy-link" hidden>Copy link</button>
+          <button type="button" class="btn" id="clear-mine" hidden>Clear all</button>
+        </div>
+      </div>
+      <div id="empty" class="empty">
+        <p id="empty-text">Nothing saved yet. Press + on any brand to keep its palette, or on a single color on a brand page.</p>
+        <div class="acts">
+          <a class="btn" href="/brands/">Browse brands A–Z →</a>
+        </div>
+      </div>
+      <div id="filled" hidden>
+        <div id="pals">
+          <h2>Palettes</h2>
+          <div id="pal-list"></div>
+        </div>
+        <div id="tones">
+          <h2>Colors</h2>
+          <div id="tone-list"></div>
+        </div>
+        <h2>Export</h2>
+        <div class="formats" role="group" aria-label="Format">
+          {FORMATS.map((f, i) => <button type="button" class="chip" data-format={f.id} aria-pressed={i === 0 ? 'true' : 'false'}>{f.label}</button>)}
+        </div>
+        <pre tabindex="0" aria-label="File preview"><code id="preview"></code></pre>
+        <div class="acts">
+          <button type="button" class="btn go" id="get-file">↓ Download</button>
+          <button type="button" class="btn" id="copy-code">Copy code</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { add, canUndo, clear, copyLink, copyText, countLabel, download, forExport, fromLink, hexOf, isShareLink, onChange, paint, resolve, saved, undo, type Resolved, type ResolvedColor } from '../lib/collection';
+  import { FORMATS, type ExportBrand } from '../lib/formats';
+
+  const MAX_LINES = 40;
+  const EMPTY = 'Nothing saved yet. Press + on any brand to keep its palette, or on a single color on a brand page.';
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  let format = 'ase';
+  /** What the page shows: the list from the link, or else the visitor's own. */
+  const shown = async () => (isShareLink() ? fromLink() : saved());
+
+  /** Black or white, whichever is easier to read on the color (WCAG luminance). */
+  function ink(hex: string) {
+    const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? '#000' : '#fff';
+  }
+  const make = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<Record<string, string>> = {}, attrs: Record<string, string> = {}) => {
+    const el = Object.assign(document.createElement(tag), props);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    return el;
+  };
+  function palette({ slug, title, industry, hexes }: ExportBrand) {
+    const row = make('article', { className: 'pal' });
+    const head = make('div', { className: 'pal-head' });
+    const name = make('h2');
+    name.append(make('a', { textContent: title, href: `/brands/${slug}/` }));
+    head.append(name, make('small', { className: 'mono', textContent: `${industry === 'Other' ? '' : `${industry} · `}${hexes.length} ${hexes.length === 1 ? 'color' : 'colors'}` }));
+    const colors = make('div', { className: 'pal-colors' });
+    colors.append(...hexes.map((h) => make('button', { type: 'button', textContent: `#${h}` }, { 'data-copy': `#${h}`, style: `background:#${h};color:${ink(h)}`, 'aria-label': `Copy #${h}` })));
+    row.append(head, colors, make('button', { type: 'button', className: 'pick' }, { 'data-pick': slug, 'aria-pressed': 'false', 'aria-label': `Save ${title}` }));
+    return row;
+  }
+
+  function colorTile({ hex, from }: ResolvedColor) {
+    const tile = make('article', { className: 'tone' });
+    const copy = make('button', { type: 'button', className: 'tone-copy', textContent: `#${hex}` }, { 'data-copy': `#${hex}`, style: `background:#${hex};color:${ink(hex)}`, 'aria-label': `Copy #${hex}` });
+    const foot = make('div', { className: 'tone-from' });
+    foot.append(from ? make('a', { textContent: from.title, href: `/brands/${from.slug}/` }) : make('span', { textContent: 'Color' }));
+    tile.append(copy, foot, make('button', { type: 'button', className: 'pick' }, { 'data-pick-color': from ? `${hex}.${from.slug}` : hex, 'aria-pressed': 'false', 'aria-label': `Save color #${hex}` }));
+    return tile;
+  }
+
+  /** Show items in a box, keeping the elements that are already there so nothing flickers or loses focus. */
+  function fill<T>(box: HTMLElement, items: T[], key: (item: T) => string, build: (item: T) => HTMLElement) {
+    const old = new Map([...box.children].map((c) => [(c as HTMLElement).dataset.key!, c]));
+    const next = items.map((item) => old.get(key(item)) ?? build(item));
+    next.forEach((el, i) => ((el as HTMLElement).dataset.key = key(items[i])));
+    if (next.length !== box.children.length || next.some((c, i) => c !== box.children[i])) box.replaceChildren(...next);
+    paint(box);
+  }
+
+  let run = 0;
+  async function render() {
+    if (!$('mine')) return;
+    const id = ++run;
+    const other = isShareLink();
+    let data: Resolved = { brands: [], colors: [] };
+    let failed = false;
+    try { data = await resolve(await shown()); } catch { failed = true; }
+    if (id !== run || !$('mine')) return; // a newer render started, or the visitor left
+
+    const { brands, colors } = data;
+    const any = brands.length + colors.length > 0;
+    const own = saved();
+    const ownHexes = own.colors.map(hexOf);
+    $('mine-title').textContent = other ? 'Shared with you' : 'Saved';
+    $('mine-count').textContent = any ? countLabel(brands.length, colors.length) : 'Palettes and colors you keep';
+    $('filled').hidden = $('copy-link').hidden = !any;
+    $('clear-mine').hidden = !any || other;
+    $('undo').hidden = other || !canUndo();
+    $('save-shared').hidden = !any || !other || (brands.every((b) => own.brands.includes(b.slug)) && colors.every((c) => ownHexes.includes(c.hex)));
+    $('empty').hidden = any;
+    $('empty-text').textContent = failed ? 'Your saved list did not load. Check your connection and reload the page.'
+      : other ? 'This link has no brands we know.' : EMPTY;
+    $('pals').hidden = !brands.length;
+    $('tones').hidden = !colors.length;
+    fill($('pal-list'), brands, (b) => b.slug, palette);
+    fill($('tone-list'), colors, (c) => c.hex, colorTile);
+    if (!any) return;
+
+    const items = forExport(data);
+    const f = FORMATS.find((x) => x.id === format)!;
+    document.querySelectorAll<HTMLElement>('[data-format]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.format === format)));
+    const out = f.render(items);
+    const isText = typeof out === 'string';
+    const lines = isText ? out.trimEnd().split('\n') : items.flatMap((b) => [`▸ ${b.title}`, ...b.hexes.map((h) => `    ${b.title} #${h}`)]);
+    const more = lines.length - MAX_LINES;
+    $('preview').textContent = lines.slice(0, MAX_LINES).join('\n') + (more > 0 ? `\n… ${more} more ${more === 1 ? 'line' : 'lines'} in the file` : '');
+    $('copy-code').hidden = !isText;
+    $('get-file').textContent = `↓ Download ${f.label}`;
+  }
+
+  document.addEventListener('click', async (e) => {
+    if (!$('mine')) return;
+    const el = (e.target as HTMLElement).closest<HTMLElement>('button');
+    if (!el) return;
+    if (el.dataset.format) { format = el.dataset.format; void render(); return; }
+    switch (el.id) {
+      case 'copy-link': return void copyLink(await shown());
+      case 'clear-mine': return clear();
+      case 'undo': return undo();
+      case 'get-file': return void download(format, await shown());
+      case 'copy-code': {
+        const f = FORMATS.find((x) => x.id === format)!;
+        const out = f.render(forExport(await resolve(await shown())));
+        if (typeof out === 'string') void copyText(out, `${f.label} copied`);
+        return;
+      }
+      case 'save-shared':
+        add(await fromLink());
+        // Keep history.state: ClientRouter ignores Back to an entry without it.
+        history.replaceState(history.state, '', location.pathname);
+        scrollTo({ top: 0 });
+        return void render();
+    }
+  });
+  onChange(render);
+  addEventListener('hashchange', render);
+  document.addEventListener('astro:page-load', render);
+  void render();
+</script>
+
+<style is:global>
+  /* The page has its own controls, so the floating bar steps aside. */
+  body:has(#mine) .tray { display: none; }
+</style>
+<style>
+  .top { display: flex; justify-content: space-between; align-items: end; gap: 1.25rem; flex-wrap: wrap; margin-bottom: 2rem; }
+  .acts { display: flex; flex-wrap: wrap; gap: 0.8rem; }
+  [hidden] { display: none; }
+  .empty { border: 3px dashed var(--ink); padding: clamp(1.5rem, 5vw, 3rem); }
+  .empty p { margin: 0 0 1.25rem; font-size: 1.2rem; }
+  .formats { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1.25rem; }
+  pre { background: var(--ink); color: var(--paper); padding: 1.25rem; overflow: auto; max-height: 420px; border: var(--line); box-shadow: 6px 6px 0 var(--accent); font-size: 0.9rem; margin: 0 0 1.5rem; }
+  .go { background: var(--accent); }
+  h1 { font-size: clamp(2.6rem, 8vw, 6.5rem); }
+  #filled h2 { margin: 3.5rem 0 1.25rem; }
+  #filled > div:not([hidden]):first-child h2, #pals[hidden] + #tones h2 { margin-top: 0; }
+  #tone-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 190px), 1fr)); gap: 1.25rem; }
+  #mine-count { margin: 0 0 1rem; }
+</style>
+<style is:global>
+  /* Global: these rows are built in the browser. */
+  .pal { position: relative; display: grid; grid-template-columns: minmax(180px, 260px) minmax(0, 1fr) 64px; border: var(--line); background: #fff; animation: rise 0.4s var(--ease) both; }
+  .pal + .pal { border-top: 0; }
+  .pal-head { display: flex; flex-direction: column; justify-content: center; gap: 0.5rem; padding: 1rem 1.1rem; border-right: var(--line); min-width: 0; }
+  .pal h2 { font-size: 1.4rem; line-height: 1.05; text-transform: none; overflow-wrap: anywhere; }
+  .pal h2 a { text-decoration: none; }
+  .pal h2 a:hover { text-decoration: underline; text-decoration-thickness: 3px; }
+  .pal small { font-size: 0.75rem; opacity: 0.75; }
+  .pal-colors { display: flex; min-height: 104px; }
+  .pal-colors button { all: unset; box-sizing: border-box; flex: 1 1 0; min-width: 0; display: flex; align-items: end; padding: 0.7rem; font: 700 0.85rem var(--mono); cursor: copy; transition: flex 0.35s var(--ease); }
+  .pal-colors button:hover, .pal-colors button:focus-visible { flex-grow: 1.7; }
+  .pal-colors button:focus-visible { outline: 3px solid currentColor; outline-offset: -7px; }
+  .pal .pick { position: static; width: auto; border: 0; border-left: var(--line); }
+  .tone { position: relative; border: var(--line); background: #fff; box-shadow: var(--shadow); animation: rise 0.4s var(--ease) both; }
+  .tone-copy { all: unset; box-sizing: border-box; display: flex; align-items: end; width: 100%; height: 130px; padding: 0.8rem; font: 700 1.15rem var(--mono); cursor: copy; border-bottom: var(--line); }
+  .tone-copy:focus-visible { outline: 3px solid currentColor; outline-offset: -7px; }
+  .tone-from { padding: 0.6rem 0.8rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tone-from a { text-decoration: none; }
+  .tone-from a:hover { text-decoration: underline; }
+  .tone .pick { top: 0.6rem; right: 0.6rem; width: 36px; height: 36px; border-width: 3px; }
+  @media (max-width: 760px) {
+    .pal { grid-template-columns: minmax(0, 1fr) 56px; }
+    .pal-head { border-right: 0; }
+    .pal .pick { grid-area: 1 / 2; }
+    .pal-colors { grid-column: 1 / 3; border-top: var(--line); flex-wrap: wrap; min-height: 72px; }
+    .pal-colors button { flex-basis: 33.33%; min-height: 64px; }
+  }
+</style>

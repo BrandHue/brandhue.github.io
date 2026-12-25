@@ -1,0 +1,59 @@
+---
+title: White or Black Text on Brand Colors?
+description: White text fails the WCAG contrast test on about half of all brand colors. See which colors need black text, and a simple rule for choosing.
+date: 2026-12-23
+topic: Accessibility
+colors: ['1DB954', 'FF9900', 'FFFC00', 'FF0000', '0A66C2', '4A154B', '006241']
+brands: [spotify, amazon, whatsapp, youtube, linkedin, slack]
+---
+import { stats as s } from '../../lib/blog';
+
+White text on a brand-colored button looks like the default. On {s.whiteFail} of the {s.total} brand colors we track, it is too faint for normal-size text under WCAG, the web accessibility standard.
+
+Black text does slightly better. It passes on {s.blackAAPct} of brand colors, compared with {s.whiteAAPct} for white.
+
+## The numbers to remember
+
+[WCAG 2](https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum) measures contrast as a ratio from 1:1 (invisible) to 21:1 (black on white). At level AA it asks for:
+
+- **4.5:1** for normal text
+- **3:1** for large text, meaning about 24px and up, or 18.5px and up in bold
+
+Ratios are not rounded, so 4.49:1 does not pass. Text inside a logo has no contrast requirement, which is why a brand can have a logo that would fail as a button.
+
+Low contrast is a very common problem. In February 2026 [WebAIM found it on 83.9%](https://webaim.org/projects/million/) of the one million home pages it tests.
+
+## Well-known colors, tested
+
+<ContrastTable brands={['spotify', 'amazon', 'whatsapp', 'youtube', 'linkedin', 'slack', 'starbucks', 'snapchat']} />
+
+The dark ones, such as Slack's aubergine and Starbucks green, work with white text. The bright ones need black, even if that looks unusual at first.
+
+## Which colors take white text
+
+The color family gives a good first guess:
+
+<FamilyContrastTable />
+
+Orange, yellow and most greens and teals call for black text. Purple and black call for white. Blue usually works with white but not always, and red is close to a coin toss.
+
+<Photo id="ups" caption="Dark brown needs light lettering: white text on UPS brown reaches 15.8:1." />
+
+## One of the two always works
+
+For any background, multiply its contrast with white by its contrast with black and you get 21. If one goes down, the other goes up. The worst case is a mid-tone where both are equal to the square root of 21, about 4.58, and that still passes AA.
+
+So there is no brand color on which both black and white fail. In our data the number is {s.neither} out of {s.total}. On {s.both} colors both of them pass, and you can choose by taste.
+
+## What to do when white fails
+
+1. **Use black text.** It is the simplest fix and keeps the brand color exact.
+2. **Use a darker color from the same palette.** WhatsApp's bright `#25D366` gives white text 1.98:1, while its dark teal `#075E54` gives 7.67:1.
+3. **Make the text large.** From 3:1 up, headings and large bold labels are fine. YouTube red, at 4:1, is in this group.
+4. **Move the color.** Put normal dark text on a white background and use the brand color for a border, an icon or a stripe.
+
+Avoid thin or small white text on a bright background, even in a hover state.
+
+## Check any brand
+
+Every [brand page](/brands/) on BrandHue lists the contrast of each palette color with white and with black, and the WCAG level it reaches.

@@ -1,0 +1,64 @@
+---
+import type { Bar } from '../lib/hubcopy';
+interface Props {
+  sections: { h: string; p: string[] }[];
+  bars?: Bar[];
+  barsTitle?: string;
+  faq?: { q: string; a: string }[];
+}
+const { sections, bars = [], barsTitle, faq = [] } = Astro.props;
+const max = Math.max(1, ...bars.map((b) => b.value));
+---
+<section class="section hub">
+  <div class="wrap cols">
+    <div class="prose">
+      {sections.map((s) => (
+        <>
+          <h2>{s.h}</h2>
+          {s.p.map((p) => <p>{p}</p>)}
+        </>
+      ))}
+    </div>
+    {bars.length > 0 && (
+      <figure class="bars">
+        <figcaption class="mono">{barsTitle}</figcaption>
+        {bars.map((b) => (
+          <a class="row" href={b.href}>
+            <span class="lbl">{b.label}</span>
+            <span class="track"><i style={`width:${(b.value / max) * 100}%;background:#${b.color}`}></i></span>
+            <span class="val mono">{b.value}%</span>
+            {b.note && <small class="mono">{b.note}</small>}
+          </a>
+        ))}
+      </figure>
+    )}
+  </div>
+  {faq.length > 0 && (
+    <div class="wrap faq">
+      <h2>FAQ</h2>
+      {faq.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}
+    </div>
+  )}
+</section>
+<style>
+  .cols { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr); gap: clamp(2rem, 5vw, 4rem); align-items: start; }
+  @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+  .prose h2 { font-size: clamp(1.4rem, 2.6vw, 2rem); margin: 2rem 0 0.8rem; }
+  .prose h2:first-child { margin-top: 0; }
+  .prose p { font-size: 1.08rem; line-height: 1.6; max-width: 68ch; margin: 0 0 1rem; }
+  .bars { margin: 0; border: var(--line); box-shadow: var(--shadow); background: #fff; padding: 1.25rem; position: sticky; top: 90px; }
+  .bars figcaption { font-size: 0.75rem; text-transform: uppercase; margin-bottom: 1rem; }
+  .row { display: grid; grid-template-columns: 9rem 1fr 3rem; grid-template-rows: auto auto; align-items: center; gap: 0 0.6rem; text-decoration: none; padding: 0.35rem 0; }
+  .row:hover .lbl { text-decoration: underline; }
+  .lbl { font-weight: 700; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .track { height: 16px; border: 2px solid var(--ink); background: var(--paper); }
+  .track i { display: block; height: 100%; border-right: 2px solid var(--ink); }
+  .val { font-size: 0.85rem; text-align: right; }
+  .row small { grid-column: 2 / 4; font-size: 0.7rem; opacity: 0.6; }
+  .faq { margin-top: 3rem; }
+  .faq h2 { margin-bottom: 1rem; }
+  .faq details { border-top: var(--line); padding: 1rem 0; }
+  .faq details:last-child { border-bottom: var(--line); }
+  .faq summary { font-weight: 700; font-size: 1.15rem; cursor: pointer; }
+  .faq p { max-width: 70ch; line-height: 1.5; margin: 0.8rem 0 0; }
+</style>

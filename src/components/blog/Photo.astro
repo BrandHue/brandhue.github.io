@@ -1,0 +1,30 @@
+---
+// <Photo id="ups" />: a photo from src/lib/photos.ts with its caption and credit.
+import { Image } from 'astro:assets';
+import { getPhoto, LICENSES } from '../../lib/photos';
+interface Props { id: string; caption?: string; eager?: boolean }
+const { id, caption, eager = false } = Astro.props;
+const p = getPhoto(id);
+const url = LICENSES[p.license];
+---
+<figure class="photo not-prose">
+  <Image
+    src={p.src}
+    alt={p.alt}
+    widths={[400, 720, Math.min(1280, p.src.width)]}
+    sizes="(max-width: 760px) calc(100vw - 2rem), 720px"
+    quality={75}
+    loading={eager ? 'eager' : 'lazy'}
+    fetchpriority={eager ? 'high' : undefined}
+  />
+  <figcaption>
+    {caption ?? p.caption}
+    <small>Image: <a href={p.source} rel="nofollow noopener">{p.author}</a>, {url ? <a href={url} rel="nofollow noopener license">{p.license}</a> : p.license.toLowerCase()}</small>
+  </figcaption>
+</figure>
+<style>
+  .photo { margin: 1.75rem 0; border: var(--line); box-shadow: var(--shadow); background: #fff; }
+  .photo img { width: 100%; height: auto; max-height: 560px; object-fit: cover; border-bottom: var(--line); }
+  figcaption { padding: 0.75rem 1rem; font-size: 0.95rem; line-height: 1.4; }
+  small { display: block; margin-top: 0.25rem; font: 0.72rem/1.4 var(--mono); }
+</style>

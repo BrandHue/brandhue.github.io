@@ -1,0 +1,44 @@
+---
+import Base from '../../layouts/Base.astro';
+import ListHero from '../../components/ListHero.astro';
+import BrandCard from '../../components/BrandCard.astro';
+import HubContent from '../../components/HubContent.astro';
+import { colorCopy, faqJsonLd } from '../../lib/hubcopy';
+import { families, listJsonLd } from '../../lib/brands';
+
+export function getStaticPaths() {
+  return families.map((f) => ({ params: { family: f.name }, props: { family: f } }));
+}
+const { family } = Astro.props as { family: (typeof families)[number] };
+const name = family.name[0].toUpperCase() + family.name.slice(1);
+const list = [...family.brands].sort(
+  (a, b) => Number(a.palette[0].family !== family.name) - Number(b.palette[0].family !== family.name) || Number(b.curated) - Number(a.curated) || a.title.localeCompare(b.title),
+);
+const copy = colorCopy(family.name);
+const [intro, ...more] = copy.paragraphs;
+const nLead = family.brands.filter((b) => b.palette[0].family === family.name).length;
+const rep = list[0].palette.find((p) => p.family === family.name)!.hex;
+---
+<Base
+  jsonLd={[...listJsonLd(Astro.site!, Astro.url.pathname, `${name} brand colors`, list, [['Home', '/'], ['Colors', '/colors/'], [name, `/colors/${family.name}/`]]), faqJsonLd(copy.faq)]}
+  image={`/og/page-color-${family.name}.png`}
+  title={`${name} Brand Colors — ${family.brands.length} ${name} Logos & Palettes`}
+  description={`${family.brands.length} brands with ${family.name} in their palette. Copy HEX, RGB, CMYK and Pantone codes for every ${family.name} brand color.`}
+>
+  <ListHero
+    eyebrow={`Color · ${family.brands.length} brands`}
+    title={`${name} brands`}
+    lede={`${nLead.toLocaleString('en')} brands lead with ${family.name} and ${(family.brands.length - nLead).toLocaleString('en')} more use it as a secondary color. See what ${family.name} signals, which shades and industries use it, and how to pair it.`}
+    color={rep}
+  />
+  <HubContent sections={[intro]} bars={copy.bars} barsTitle={copy.barsTitle} />
+  <section class="section">
+    <div class="wrap"><h2 class="gh">All {family.brands.length.toLocaleString('en')} {family.name} brands</h2></div>
+    <div class="wrap grid">{list.map((b) => <BrandCard brand={b} />)}</div>
+  </section>
+  <HubContent sections={more} faq={copy.faq} />
+</Base>
+
+<style>
+  .gh { margin-bottom: 2rem; }
+</style>

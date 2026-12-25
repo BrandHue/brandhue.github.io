@@ -1,0 +1,24 @@
+---
+// <Brand slug="ups" /> in a post: the brand's palette with copyable codes and a link to its page.
+import { bySlug } from '../../lib/brands';
+interface Props { slug: string }
+const { slug } = Astro.props;
+const brand = bySlug.get(slug);
+if (!brand) throw new Error(`Blog post uses an unknown brand: ${slug}`);
+---
+<div class="bp not-prose">
+  <div class="cols">
+    {brand.palette.slice(0, 5).map((s) => (
+      <button style={`background:#${s.hex};color:#${s.contrast.bestText}`} data-copy={`#${s.hex}`} aria-label={`Copy ${brand.title} color #${s.hex}`}>#{s.hex}</button>
+    ))}
+  </div>
+  <a href={`/brands/${brand.slug}/`}>{brand.title} color codes →</a>
+</div>
+<style>
+  .bp { border: var(--line); box-shadow: 4px 4px 0 var(--ink); background: #fff; margin: 1.25rem 0 2rem; }
+  .cols { display: flex; flex-wrap: wrap; }
+  button { all: unset; box-sizing: border-box; cursor: copy; flex: 1 1 6.5rem; padding: 2.2rem 0.8rem 0.7rem; font: 700 0.95rem var(--mono); }
+  button:focus-visible { outline: 3px solid currentColor; outline-offset: -8px; }
+  a { display: block; border-top: var(--line); padding: 0.7rem 0.8rem; font: 700 0.8rem var(--mono); text-decoration: none; }
+  a:hover { background: var(--ink); color: var(--paper); }
+</style>

@@ -1,0 +1,15 @@
+---
+// Share of brand colors in each family that pass WCAG AA (4.5:1) with white and with black text.
+import { brands } from '../../lib/brands';
+import { stats } from '../../lib/blog';
+const rows = stats.ranked.filter(([, n]) => n >= 20).map(([f, n]) => {
+  const l = brands.filter((b) => b.palette[0].family === f).map((b) => b.palette[0].contrast);
+  return { f, n, w: l.filter((c) => c.white >= 4.5).length, k: l.filter((c) => c.black >= 4.5).length };
+});
+---
+<div class="tablewrap">
+  <table>
+    <thead><tr><th>Lead color</th><th>Brands</th><th>White text passes</th><th>Black text passes</th></tr></thead>
+    <tbody>{rows.map((r) => <tr><td><a href={`/colors/${r.f}/`}>{r.f}</a></td><td>{r.n}</td><td>{stats.pct(r.w, r.n)}</td><td>{stats.pct(r.k, r.n)}</td></tr>)}</tbody>
+  </table>
+</div>

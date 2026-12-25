@@ -1,0 +1,17 @@
+---
+// The two most common lead colors in each industry with 20 or more brands.
+import { leadFamilies } from '../../lib/brands';
+import { stats } from '../../lib/blog';
+---
+<div class="tablewrap">
+  <table>
+    <thead><tr><th>Industry</th><th>Brands</th><th>Most common</th><th>Second</th></tr></thead>
+    <tbody>
+      {[...stats.bigIndustries].sort((a, b) => b.brands.length - a.brands.length).map((i) => {
+        const [a, b] = leadFamilies(i.brands);
+        const n = i.brands.length;
+        return <tr><td><a href={`/industries/${i.slug}/`}>{i.name}</a></td><td>{n}</td><td>{a[0]} {stats.pct(a[1], n)}</td><td>{b[0]} {stats.pct(b[1], n)}</td></tr>;
+      })}
+    </tbody>
+  </table>
+</div>

@@ -1,0 +1,128 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import '../styles/global.css';
+import Tray from '../components/Tray.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  jsonLd?: object | object[];
+  accent?: string;
+  image?: string;
+  noindex?: boolean;
+  /** Address of the same content as JSON */
+  dataUrl?: string;
+  article?: { published: Date; modified: Date; section: string };
+}
+const { title, description, jsonLd, accent, image = '/og/page-site.png', noindex = false, dataUrl, article } = Astro.props;
+const ogImage = new URL(image, Astro.site);
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const fullTitle = title.includes('BrandHue') || title.length > 49 ? title : `${title} | BrandHue`;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content={accent ? `#${accent}` : '#f2efe6'} />
+    <meta property="og:type" content={article ? 'article' : 'website'} />
+    {article && <meta property="article:published_time" content={article.published.toISOString()} />}
+    {article && <meta property="article:modified_time" content={article.modified.toISOString()} />}
+    {article && <meta property="article:section" content={article.section} />}
+    <meta property="og:site_name" content="BrandHue" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={title} />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={ogImage} />
+    <link rel="sitemap" href="/sitemap.xml" />
+    <link rel="alternate" type="application/rss+xml" title="BrandHue Blog" href="/rss.xml" />
+    <link rel="describedby" type="text/plain" href="/llms.txt" />
+    {dataUrl && <link rel="alternate" type="application/json" href={dataUrl} />}
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+    <ClientRouter />
+  </head>
+  <body style={accent ? `--accent:#${accent}` : undefined}>
+    <header class="site-header">
+      <div class="wrap bar">
+        <a href="/" class="logo" aria-label="BrandHue home">
+          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="word">BRANDHUE</span>
+        </a>
+        <nav aria-label="Main">
+          <a href="/brands/">A–Z</a>
+          <a href="/industries/">Industries</a>
+          <a href="/colors/">Colors</a>
+          <a href="/blog/">Blog</a>
+          <a href="/downloads/" class="wide">Download</a>
+          <a href="/saved/" class="saved">Saved<b id="saved-count" hidden></b></a>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <p class="big">Every brand.<br />Every hue.</p>
+        <p class="mono links"><a href="/saved/">Saved palettes & colors</a> · <a href="/downloads/">Download all brands</a></p>
+        <p class="mono small">
+          Brand data seeded from <a href="https://simpleicons.org" rel="noopener">Simple Icons</a> (CC0). Pantone values are
+          nearest approximations, not official. All trademarks belong to their owners.
+        </p>
+      </div>
+    </footer>
+    <Tray />
+    <div class="toast" role="status" aria-live="polite" id="toast"></div>
+    <script>
+      import { toast } from '../lib/toast';
+
+      // One delegated handler: any element with data-copy copies its value.
+      document.addEventListener('click', async (e) => {
+        const el = (e.target as HTMLElement).closest<HTMLElement>('[data-copy]');
+        if (!el) return;
+        const value = el.dataset.copy!;
+        try { await navigator.clipboard.writeText(value); } catch { return; }
+        toast(`Copied ${value.length > 40 ? el.dataset.label ?? 'code' : value}`);
+      });
+    </script>
+  </body>
+</html>
+
+<style>
+  .site-header { border-bottom: var(--line); background: var(--paper); position: sticky; top: 0; z-index: 20; }
+  .bar { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .logo { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; font-size: 1.3rem; letter-spacing: -0.02em; text-decoration: none; }
+  .dots { display: flex; }
+  .dots i { width: 18px; height: 18px; border: 2px solid var(--ink); border-radius: 50%; margin-left: -6px; transition: transform 0.3s var(--ease); }
+  .dots i:nth-child(1) { background: var(--accent); margin-left: 0; }
+  .dots i:nth-child(2) { background: #ffd400; }
+  .dots i:nth-child(3) { background: #0047ff; }
+  .logo:hover .dots i:nth-child(1) { transform: translateY(-5px); }
+  .logo:hover .dots i:nth-child(2) { transform: translateY(-5px); transition-delay: 0.05s; }
+  .logo:hover .dots i:nth-child(3) { transform: translateY(-5px); transition-delay: 0.1s; }
+  nav { display: flex; gap: clamp(0.8rem, 2vw, 2rem); font: 700 0.85rem var(--mono); text-transform: uppercase; }
+  nav a { text-decoration: none; position: relative; }
+  nav a::after { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 3px; background: var(--ink); transform: scaleX(0); transform-origin: left; transition: transform 0.25s var(--ease); }
+  nav a:hover::after { transform: scaleX(1); }
+  nav b { display: inline-block; min-width: 1.7em; margin: -0.3em 0 -0.3em 0.5em; padding: 0.15em 0.35em; background: var(--ink); color: var(--paper); text-align: center; }
+  nav b[hidden] { display: none; }
+  @media (max-width: 760px) { nav .wide { display: none; } }
+  @media (max-width: 440px) { .logo .word { display: none; } }
+  @media (max-width: 520px) { .logo { font-size: 1rem; gap: 0.4rem; } .dots i { width: 14px; height: 14px; } nav { gap: 0.65rem; font-size: 0.7rem; } }
+  .site-footer { background: var(--ink); color: var(--paper); padding-block: 3rem; }
+  .site-footer .big { font-size: clamp(2.5rem, 7vw, 6rem); font-weight: 700; line-height: 0.9; text-transform: uppercase; margin: 0 0 1.5rem; }
+  .site-footer .links { margin: 0 0 1.25rem; }
+  .site-footer .small { font-size: 0.8rem; opacity: 0.75; max-width: 70ch; }
+</style>

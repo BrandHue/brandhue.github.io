@@ -1,0 +1,27 @@
+{
+  "name": "brandhue.github.io",
+  "type": "module",
+  "version": "0.0.1",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "data": "node scripts/build-data.mjs",
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^8.2.1",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "astro": "^7.5.2"
+  },
+  "devDependencies": {
+    "@fontsource/space-grotesk": "^5.3.1",
+    "@resvg/resvg-js": "^2.6.2",
+    "satori": "^0.67.1",
+    "simple-icons": "^16.41.0"
+  }
+}

@@ -1,0 +1,68 @@
+---
+title: "HEX, RGB, CMYK or Pantone: Which Code to Use"
+description: HEX and RGB are for screens, CMYK and Pantone are for print. What each color code means, when to use it and why conversions are never exact.
+date: 2026-12-23
+topic: Guide
+colors: ['00AEEF', 'EC008C', 'FFF200', '0D0D0D', 'FF0000', '00FF00', '0000FF']
+brands: [starbucks, spotify, cocacola, tmobile]
+---
+import { stats as s } from '../../lib/blog';
+
+Use HEX or RGB for anything on a screen. Use CMYK for ordinary color printing, and Pantone when a printed color has to match closely every time. The four are not interchangeable, and converting between the two groups always involves some guessing.
+
+Here is one color in every notation:
+
+<Codes slug="starbucks" />
+
+## HEX and RGB: for screens
+
+Screens mix red, green and blue light. RGB lists the amount of each from 0 to 255. HEX is the same three numbers written in base 16.
+
+Take Spotify green, `#1DB954`. Split it into pairs and convert each one:
+
+- `1D` is 29 red
+- `B9` is 185 green
+- `54` is 84 blue
+
+The result is `rgb(29, 185, 84)`. Nothing is lost in either direction, so pick whichever your tool prefers. HEX is shorter to paste, and RGB makes it easy to add transparency: `rgb(29 185 84 / 50%)`.
+
+## HSL: for making variations
+
+HSL describes the same screen color as hue, saturation and lightness. It is handy in CSS when you need a hover state or a lighter tint, because you can change the last number and leave the hue alone.
+
+## CMYK: for everyday printing
+
+Printers use ink, not light. CMYK gives the percentage of cyan, magenta, yellow and black, printed as tiny overlapping dots. It suits photos, brochures and anything with many colors, and it [cannot reproduce every color](https://www.adobe.com/creativecloud/design/discover/spot-vs-process-color.html). Very bright greens, oranges and blues usually come out duller than on screen.
+
+<Photo id="cmyk-dots" />
+
+The result also [depends on the paper](https://print-us.fujifilm.com/news-updates/pantone-vs-cmyk/) and the press. The CMYK values on BrandHue are calculated from the HEX code with the standard formula, without a printer profile. They are a starting point. For a real print job, ask the printer which profile to use and request a proof.
+
+## Pantone: for a close, repeatable match
+
+A Pantone color is a ready-mixed ink with a number. The printer doesn't build it from dots, so it stays much more consistent from job to job. That makes it the usual choice for logos, packaging and one- or two-color printing. It normally costs more, because each spot color is an extra ink.
+
+<Photo id="pantone-guide" />
+
+There is no formula that turns a HEX code into a Pantone number. Tools look for the nearest swatch, and so do we. Next to each match we show ΔE, the distance between the two colors: under 2 is barely visible, and above 5 is easy to notice.
+
+Across the {s.total} lead colors in our database, the median distance is {s.pantoneMedian}, and only {s.pantoneClosePct} have a match within 2. In other words, most screen colors have no Pantone twin.
+
+Some brands have no Pantone number at all. Coca-Cola says [there is no Pantone color for Coca-Cola red](https://www.coca-colacompany.com/about-us/history/coca-cola-red-our-second-secret-formula).
+
+## Which one do I need?
+
+| Job | Use |
+| --- | --- |
+| Website, app, email | HEX or RGB |
+| Slides and social images | HEX or RGB |
+| CSS tints and hover states | HSL |
+| Flyers, brochures, photos in print | CMYK |
+| Business cards, packaging, signs with a strict brand color | Pantone |
+| Screen-printed T-shirts and bags | Pantone |
+
+## Three common mistakes
+
+1. **Sending a HEX code to a printer.** Someone will convert it, and you won't know how. Agree on CMYK or Pantone values first.
+2. **Treating a converted Pantone as official.** If a brand publishes its own number, that number wins. Look for the guidelines link on the [brand page](/brands/).
+3. **Judging print colors on a screen.** Compare a printed proof or a physical swatch instead.

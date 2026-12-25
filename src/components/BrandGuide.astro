@@ -1,0 +1,54 @@
+---
+import type { Guide } from '../lib/brandcopy';
+interface Props { guide: Guide; title: string }
+const { guide, title } = Astro.props;
+const ink = (hex: string) => {
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#0d0d0d' : '#fff';
+};
+---
+<section class="section">
+  <div class="wrap guide">
+    <h2>Working with the {title} colors</h2>
+    <div class="cols">
+      <div class="prose">
+        {guide.paragraphs.map((s) => (
+          <>
+            <h3>{s.h}</h3>
+            {s.p.map((t) => <p>{t}</p>)}
+          </>
+        ))}
+      </div>
+      <div class="schemes">
+        {guide.harmonies.map((h) => (
+          <figure>
+            <figcaption><strong>{h.label}</strong><span>{h.hint}</span></figcaption>
+            <div class="row">
+              {h.colors.map((c) => (
+                <button data-copy={`#${c}`} style={`background:#${c};color:${ink(c)}`} aria-label={`Copy #${c}`}><span class="mono">#{c}</span></button>
+              ))}
+            </div>
+          </figure>
+        ))}
+        <p class="mono note">Calculated from the hex value. Click a color to copy it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 2.5rem; margin-top: 2rem; align-items: start; }
+  @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+  .prose h3 { font-size: 1.15rem; text-transform: uppercase; margin: 1.6rem 0 0.6rem; }
+  .prose h3:first-child { margin-top: 0; }
+  .prose p { max-width: 68ch; line-height: 1.6; margin: 0 0 1rem; }
+  .schemes { display: grid; gap: 1.25rem; position: sticky; top: 96px; }
+  figure { margin: 0; border: var(--line); background: #fff; box-shadow: var(--shadow); }
+  figcaption { display: grid; gap: 0.2rem; padding: 0.75rem 0.9rem; border-bottom: var(--line); }
+  figcaption span { font-size: 0.85rem; opacity: 0.75; }
+  .row { display: flex; height: 76px; }
+  .row button { flex: 1; border: 0; border-right: 2px solid var(--ink); cursor: pointer; display: flex; align-items: end; padding: 0.4rem; font-size: 0.72rem; transition: flex 0.25s var(--ease); }
+  .row button:last-child { border-right: 0; }
+  .row button:hover, .row button:focus-visible { flex: 1.8; }
+  .note { font-size: 0.8rem; opacity: 0.7; margin: 0; }
+</style>

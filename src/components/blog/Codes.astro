@@ -1,0 +1,24 @@
+---
+// <Codes slug="starbucks" />: the lead color of one brand in every notation.
+import { bySlug, fmt } from '../../lib/brands';
+interface Props { slug: string }
+const brand = bySlug.get(Astro.props.slug)!;
+const s = brand.palette[0];
+const rows = [['HEX', `#${s.hex}`], ['RGB', fmt.rgb(s)], ['HSL', fmt.hsl(s)], ['CMYK', fmt.cmyk(s)], ['Nearest Pantone', s.pantone.code]];
+---
+<div class="codes not-prose">
+  <a href={`/brands/${brand.slug}/`} style={`background:#${s.hex};color:#${s.contrast.bestText}`}>{brand.title}</a>
+  <dl>{rows.map(([k, v]) => <div><dt>{k}</dt><dd><button data-copy={v}>{v}</button></dd></div>)}</dl>
+</div>
+<style>
+  .codes { display: grid; grid-template-columns: 1fr 2fr; border: var(--line); box-shadow: var(--shadow); background: #fff; margin: 2rem 0; }
+  a { display: flex; align-items: end; padding: 1rem; font-weight: 700; font-size: 1.4rem; text-decoration: none; border-right: var(--line); min-height: 90px; }
+  dl { margin: 0; padding: 0.5rem 1rem; }
+  dl div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 0.5rem; padding: 0.45rem 0; align-items: baseline; }
+  dl div + div { border-top: 1.5px dashed #0003; }
+  dt { font: 700 0.75rem var(--mono); text-transform: uppercase; }
+  dd { margin: 0; }
+  button { all: unset; cursor: copy; font: 0.9rem var(--mono); border-bottom: 2px solid transparent; }
+  button:hover, button:focus-visible { border-color: var(--ink); }
+  @media (max-width: 560px) { .codes { grid-template-columns: 1fr; } a { border-right: 0; border-bottom: var(--line); } dl div { grid-template-columns: 6rem 1fr; } }
+</style>

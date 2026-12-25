@@ -1,0 +1,17 @@
+---
+import type { Brand } from '../lib/brands';
+interface Props { brand: Brand }
+const { brand } = Astro.props;
+---
+<div class="cell">
+  <a class="card" href={`/brands/${brand.slug}/`} data-title={brand.title.toLowerCase()} data-industry={brand.industry}>
+    <div class="bars" aria-hidden="true">
+      {brand.palette.slice(0, 6).map((s) => <span style={`background:#${s.hex}`}></span>)}
+    </div>
+    <div class="meta">
+      <strong>{brand.logoFull ? <img class="mark" src={`/logos/${brand.slug}.svg`} alt="" loading="lazy" /> : brand.logo && <i class="mark" style={`--logo:url(/logos/${brand.slug}.svg)`} aria-hidden="true"></i>}{brand.title}</strong>
+      <small>#{brand.palette[0].hex}</small>
+    </div>
+  </a>
+  <button type="button" class="pick" data-pick={brand.slug} aria-pressed="false" aria-label={`Save ${brand.title}`}></button>
+</div>

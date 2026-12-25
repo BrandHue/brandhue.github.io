@@ -1,0 +1,16 @@
+---
+interface Props { eyebrow: string; title: string; lede?: string; color?: string }
+const { eyebrow, title, lede, color } = Astro.props;
+---
+<section class="section lh" style={color ? `--c:#${color}` : undefined}>
+  <div class="wrap">
+    <p class="eyebrow rise">{eyebrow}</p>
+    <h1 class="rise" style="animation-delay:.08s">{title}</h1>
+    {lede && <p class="lede rise" style="animation-delay:.16s">{lede}</p>}
+  </div>
+</section>
+<style>
+  .lh { position: relative; overflow: hidden; }
+  .lh[style] { border-bottom: 24px solid var(--c); }
+  .lh .lede { margin-top: 1.5rem; }
+</style>

@@ -1,0 +1,222 @@
+---
+import Base from '../layouts/Base.astro';
+import BrandCard from '../components/BrandCard.astro';
+import PostCard from '../components/blog/PostCard.astro';
+import { getPosts } from '../lib/blog';
+import HubContent from '../components/HubContent.astro';
+import { homeCopy } from '../lib/homecopy';
+import { faqJsonLd } from '../lib/hubcopy';
+import { brands, featured, industries, families } from '../lib/brands';
+
+const posts = (await getPosts()).slice(0, 3);
+const strip = featured.flatMap((b) => b.palette.map((p) => p.hex));
+const familyHex: Record<string, string> = {
+  red: 'E10600', orange: 'FF7A00', yellow: 'FFD400', green: '00A651', teal: '00A3A3', blue: '0047FF',
+  purple: '7A2BFF', pink: 'FF3EA5', brown: '7A4A1E', black: '0D0D0D', gray: '8C8C8C', white: 'FFFFFF',
+};
+const copy = homeCopy();
+const site = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'BrandHue',
+  url: Astro.site?.href,
+  description: 'Official brand color palettes with HEX, RGB, CMYK and Pantone codes.',
+  potentialAction: { '@type': 'SearchAction', target: `${Astro.site}?q={query}`, 'query-input': 'required name=query' },
+};
+const jsonLd = [site, faqJsonLd(copy.faq)];
+---
+<Base
+  title="BrandHue — Brand Color Codes: HEX, RGB, CMYK & Pantone"
+  description={`Official color palettes of ${brands.length.toLocaleString('en')}+ brands. Copy HEX, RGB, CMYK and Pantone codes, check WCAG contrast and export to CSS, Tailwind or Figma.`}
+  jsonLd={jsonLd}
+>
+  <section class="hero section">
+    <div class="wrap">
+      <p class="eyebrow rise">{brands.length.toLocaleString('en')} brands · HEX · RGB · CMYK · Pantone</p>
+      <h1 class="rise" style="animation-delay:.08s">Brand<br />colors,<br /><span class="hl">decoded.</span></h1>
+      <p class="lede rise" style="animation-delay:.16s">
+        The official palettes of the world's brands. Copy any code in one click, check contrast, export to your stack.
+      </p>
+      <form class="search rise" style="animation-delay:.24s" role="search" onsubmit="return false">
+        <label for="q" class="sr">Search brands</label>
+        <input id="q" name="q" type="search" placeholder="Search 3,000+ brands…" autocomplete="off" />
+        <span class="kbd mono" aria-hidden="true">/</span>
+      </form>
+    </div>
+  </section>
+
+  <section class="section" id="results-section" hidden>
+    <div class="wrap">
+      <h2 id="results-title" role="status">Results</h2>
+      <div class="grid" id="results" style="margin-top:2rem"></div>
+    </div>
+  </section>
+
+  <div class="marquee" aria-hidden="true">
+    <div class="track">
+      {[...strip, ...strip].map((h) => <span style={`background:#${h}`}></span>)}
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="head"><h2>Iconic palettes</h2><div class="more"><a class="btn" href="/downloads/">↓ Download all</a><a class="btn" href="/brands/">All brands A–Z →</a></div></div>
+      <div class="grid">
+        {featured.map((b) => <BrandCard brand={b} />)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="head"><h2>By color</h2><a class="btn" href="/colors/">All colors →</a></div>
+      <div class="families">
+        {families.map((f) => (
+          <a href={`/colors/${f.name}/`} style={`--c:#${familyHex[f.name]}`}>
+            <span class="swatch"></span>
+            <strong>{f.name}</strong>
+            <small class="mono">{f.brands.length}</small>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="head"><h2>By industry</h2><a class="btn" href="/industries/">All industries →</a></div>
+      <div class="chips">
+        {industries.map((i) => <a class="chip" href={`/industries/${i.slug}/`}>{i.name} <span>{i.brands.length}</span></a>)}
+      </div>
+    </div>
+  </section>
+
+  <HubContent sections={copy.sections} bars={copy.bars} barsTitle="Share of all brands by lead color" faq={copy.faq} />
+
+  {posts.length > 0 && (
+    <section class="section">
+      <div class="wrap">
+        <div class="head"><h2>From the blog</h2><a class="btn" href="/blog/">All articles →</a></div>
+        <div class="posts">{posts.map((p) => <PostCard post={p} />)}</div>
+      </div>
+    </section>
+  )}
+</Base>
+
+<script>
+  import { paint } from '../lib/collection';
+
+  type Row = [string, string, string, string[], string[]];
+  let index: Row[] | null = null;
+  const load = async () => {
+    if (index) return index;
+    const res = await fetch('/search.json');
+    if (!res.ok) throw new Error(`search.json: ${res.status}`);
+    return (index = (await res.json()) as Row[]);
+  };
+
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const card = ([slug, title, , hexes]: Row) =>
+    `<div class="cell"><a class="card" href="/brands/${slug}/"><div class="bars">${hexes
+      .slice(0, 6)
+      .map((h) => `<span style="background:#${h}"></span>`)
+      .join('')}</div><div class="meta"><strong>${esc(title)}</strong><small>#${hexes[0]}</small></div></a><button type="button" class="pick" data-pick="${slug}" aria-pressed="false" aria-label="Save ${esc(title)}"></button></div>`;
+
+  async function run(byUser: boolean) {
+    const q = document.getElementById('q') as HTMLInputElement | null;
+    if (!q) return;
+    const section = document.getElementById('results-section')!;
+    const grid = document.getElementById('results')!;
+    const heading = document.getElementById('results-title')!;
+    const query = q.value.trim();
+    const term = query.toLowerCase().replace(/^#/, '');
+    // Keep history.state: ClientRouter ignores Back to an entry without it.
+    if (byUser) history.replaceState(history.state, '', term ? `?q=${encodeURIComponent(query)}` : location.pathname);
+    if (!term) { section.hidden = true; return; }
+
+    const show = (title: string, html = '') => {
+      const first = section.hidden;
+      heading.textContent = title;
+      grid.innerHTML = html;
+      paint(grid);
+      section.hidden = false;
+      // On short screens results start below the fold: bring the search box to the top.
+      if (first && byUser && section.getBoundingClientRect().top > innerHeight * 0.6) {
+        const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+        q.form!.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' });
+      }
+    };
+
+    let rows: Row[];
+    try { rows = await load(); } catch { show('Search did not load. Check your connection and try again.'); return; }
+    if (q.value.trim() !== query) return; // a newer query is on its way
+    const isHex = /^[0-9a-f]{3,6}$/.test(term);
+    const hits = rows
+      .map((r) => {
+        const t = r[1].toLowerCase();
+        let score = t === term ? 0 : t.startsWith(term) ? 1 : t.includes(term) ? 2 : r[4].some((a) => a.toLowerCase().includes(term)) ? 3 : r[2].toLowerCase().includes(term) ? 4 : isHex && r[3].some((h) => h.toLowerCase().startsWith(term)) ? 5 : -1;
+        return [score, r] as const;
+      })
+      .filter(([s]) => s >= 0)
+      .sort((a, b) => a[0] - b[0] || a[1][1].localeCompare(b[1][1]))
+      .slice(0, 60);
+    const count = hits.length === 60 ? '60+ results' : hits.length === 1 ? '1 result' : `${hits.length} results`;
+    show(hits.length ? `${count} for “${query}”` : `Nothing for “${query}”`, hits.map(([, r]) => card(r)).join(''));
+  }
+
+  // Delegated on document, so typing works before images and fonts finish loading and after client-side navigation.
+  let timer: number;
+  document.addEventListener('input', (e) => {
+    if ((e.target as HTMLElement).id !== 'q') return;
+    clearTimeout(timer);
+    timer = window.setTimeout(() => run(true), 120);
+  });
+  document.addEventListener('focusin', (e) => {
+    if ((e.target as HTMLElement).id === 'q') load().catch(() => {});
+  });
+  document.addEventListener('keydown', (e) => {
+    const q = document.getElementById('q');
+    const typing = (e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable]');
+    if (e.key === '/' && q && !typing) { e.preventDefault(); q.focus(); }
+  });
+
+  function init() {
+    const q = document.getElementById('q') as HTMLInputElement | null;
+    if (!q || q.dataset.ready) return;
+    q.dataset.ready = '1';
+    if (q.value) { run(true); return; } // typed before this script ran
+    const initial = new URLSearchParams(location.search).get('q');
+    if (initial) { q.value = initial; run(false); }
+  }
+  init(); // astro:page-load waits for the full window load on the first visit
+  document.addEventListener('astro:page-load', init);
+</script>
+
+<style>
+  .hero h1 .hl { background: var(--ink); color: var(--paper); padding: 0 0.15em; }
+  .hero .lede { margin: 2rem 0 2rem; }
+  .hero h1 .hl { display: inline-block; margin-top: 0.08em; }
+  .search { position: relative; max-width: 720px; scroll-margin-top: 88px; }
+  .search input {
+    width: 100%; font: 700 clamp(1.1rem, 2.4vw, 1.6rem) var(--sans); padding: 1.1rem 3.5rem 1.1rem 1.2rem;
+    border: var(--line); background: #fff; box-shadow: var(--shadow); outline: none; transition: box-shadow 0.2s var(--ease), transform 0.2s var(--ease);
+  }
+  .search input:focus { transform: translate(-3px, -3px); box-shadow: 10px 10px 0 var(--accent); }
+  .kbd { position: absolute; right: 1rem; top: 50%; translate: 0 -50%; border: 2px solid var(--ink); padding: 0.1rem 0.5rem; font-size: 0.85rem; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .marquee { border-bottom: var(--line); overflow: hidden; height: 56px; }
+  .track { display: flex; width: max-content; height: 100%; animation: slide 90s linear infinite; }
+  .track span { width: 56px; height: 100%; }
+  .marquee:hover .track { animation-play-state: paused; }
+  @keyframes slide { to { transform: translateX(-50%); } }
+  .head { display: flex; justify-content: space-between; align-items: end; gap: 1rem; flex-wrap: wrap; margin-bottom: 2rem; }
+  .more { display: flex; flex-wrap: wrap; gap: 0.8rem; }
+  .posts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1.75rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.8rem; }
+  .chips span { opacity: 0.6; }
+  .families { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); border: var(--line); }
+  .families a { display: flex; flex-direction: column; gap: 0.4rem; padding: 1rem; text-decoration: none; border: 1.5px solid var(--ink); background: #fff; }
+  .families .swatch { height: 70px; background: var(--c); border: 2px solid var(--ink); transition: height 0.3s var(--ease); }
+  .families a:hover .swatch { height: 110px; }
+  .families strong { text-transform: uppercase; font-size: 1.2rem; }
+</style>

@@ -1,0 +1,37 @@
+---
+import Base from '../../layouts/Base.astro';
+import ListHero from '../../components/ListHero.astro';
+import PostCard from '../../components/blog/PostCard.astro';
+import { getPosts, postUrl } from '../../lib/blog';
+
+const posts = await getPosts();
+const abs = (p: string) => new URL(p, Astro.site).href;
+const description = 'Data studies, color stories and practical guides on brand colors: what brands choose, why they choose it and how to use the codes.';
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Blog',
+    name: 'BrandHue Blog',
+    url: abs('/blog/'),
+    description,
+    blogPost: posts.map((p) => ({ '@type': 'BlogPosting', headline: p.data.title, url: abs(postUrl(p)), datePublished: p.data.date.toISOString() })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: abs('/') },
+      { '@type': 'ListItem', position: 2, name: 'Blog', item: abs('/blog/') },
+    ],
+  },
+];
+---
+<Base title="Brand Color Blog: Data, Stories & Guides" description={description} image="/og/page-blog.png" jsonLd={jsonLd}>
+  <ListHero eyebrow="Data · Stories · Guides" title="Blog" lede="What brands choose, why they choose it, and how to use the codes." />
+  <section class="section">
+    <div class="wrap posts">{posts.map((p) => <PostCard post={p} heading="h2" />)}</div>
+  </section>
+</Base>
+<style>
+  .posts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 540px), 1fr)); gap: 1.75rem; }
+</style>
