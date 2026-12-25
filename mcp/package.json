@@ -1,0 +1,45 @@
+{
+  "name": "brandhue-mcp",
+  "version": "1.0.0",
+  "description": "MCP server that gives AI agents the exact colors of 3,000+ brands: HEX, RGB, HSL, CMYK, nearest Pantone and WCAG contrast",
+  "mcpName": "io.github.BrandHue/brandhue-mcp",
+  "type": "module",
+  "bin": {
+    "brandhue-mcp": "index.js"
+  },
+  "files": [
+    "index.js",
+    "data.js"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "brand-colors",
+    "hex",
+    "palette",
+    "design",
+    "wcag"
+  ],
+  "homepage": "https://brandhue.xyz",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BrandHue/brandhue.github.io.git",
+    "directory": "mcp"
+  },
+  "bugs": "https://github.com/BrandHue/brandhue.github.io/issues",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0"
+  }
+}

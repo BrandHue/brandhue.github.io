@@ -33,6 +33,8 @@ CSS / SCSS / LESS / Stylus / Tailwind / JSON / Figma-token exports. Visitors can
 - `src/lib/api.ts`, `src/pages/api/`, `src/pages/llms.txt.ts`: open data for scripts and AI agents. `/api/brands/<slug>.json` (one brand),
   `/api/letters/<letter>.json` and `/api/brands.json` (short lists), `/llms.txt` (how to use them). Other people's code depends on these
   addresses and field names: add fields, do not rename or remove them.
+- `mcp/`: the `brandhue-mcp` npm package, an MCP server that reads these JSON files. Separate from the site: own `package.json`,
+  tests with `npm test`, release with `npm publish` from that folder after raising `version`.
 - `src/lib/og.ts`: Open Graph and Pinterest (1000×1500) image renderer (satori + resvg).
 - `.github/workflows/deploy.yml`: GitHub Pages deploy on push to `main`.
 
