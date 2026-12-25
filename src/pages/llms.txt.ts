@@ -20,6 +20,8 @@ If that address answers 404, or the brand is not the one you meant, find it by n
 
 Slugs that do not follow the rule: ${slugExceptions.map((b) => `${displayName(b)} is ${b.slug}`).join(', ')}.
 
+If your user's app supports MCP, the same data is available as tools through the server brandhue-mcp (npx -y brandhue-mcp). It finds brands by name, by industry and by color. Setup: ${abs('/mcp/')}
+
 Before you use the values:
 
 - colors[0] is the primary color. Most brands have only that one.
@@ -36,6 +38,7 @@ ${NOTES.map((n) => `- ${n}`).join('\n')}
 ## Pages
 
 - [Brands A–Z](${abs('/brands/')}): every brand page, at /brands/<slug>/
+- [MCP server](${abs('/mcp/')}): how to connect Claude, Cursor or VS Code to this data
 - [Industries](${abs('/industries/')}): brand colors compared within ${industries.length} industries
 - [Colors](${abs('/colors/')}): brands grouped by ${families.length} color families
 

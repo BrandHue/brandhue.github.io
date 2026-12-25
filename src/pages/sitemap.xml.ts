@@ -6,7 +6,7 @@ export const GET: APIRoute = async ({ site }) => {
   const posts = await getPosts();
   const lastmod = new Map(posts.map((p) => [postUrl(p), (p.data.updated ?? p.data.date).toISOString().slice(0, 10)]));
   const paths = [
-    '/', '/brands/', '/industries/', '/colors/', '/downloads/', '/blog/', '/privacy/',
+    '/', '/brands/', '/industries/', '/colors/', '/downloads/', '/mcp/', '/blog/', '/privacy/',
     ...posts.map(postUrl),
     ...industries.map((i) => `/industries/${i.slug}/`),
     ...families.map((f) => `/colors/${f.name}/`),

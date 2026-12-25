@@ -13,6 +13,7 @@ const cards: Record<string, Card> = {
   "page-brands": { title: 'Brands A–Z', subtitle: `${n(brands.length)} brand color palettes`, colors: firstHexes(featured.slice(8)) },
   "page-industries": { title: 'Brand colors by industry', subtitle: `${industries.length} industries`, colors: industries.slice(0, 8).map((i) => i.brands[0].palette[0].hex) },
   "page-downloads": { title: 'All brand colors', subtitle: 'ASE · CSS · SCSS · LESS · Stylus · Tailwind · Figma', colors: firstHexes(featured.slice(16)) },
+  "page-mcp": { title: 'Brand colors for AI agents', subtitle: 'MCP server · Claude · Cursor · VS Code', colors: firstHexes(featured.slice(24)) },
   "page-colors": { title: 'Brand colors by color', subtitle: `${families.length} color families`, colors: families.map((f) => f.brands.find((b) => b.palette[0].family === f.name)?.palette[0].hex ?? f.brands[0].palette[0].hex) },
 };
 for (const i of industries) {

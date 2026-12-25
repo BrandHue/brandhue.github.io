@@ -1,0 +1,112 @@
+---
+import Base from '../layouts/Base.astro';
+import ListHero from '../components/ListHero.astro';
+import HubContent from '../components/HubContent.astro';
+import { brands, bySlug } from '../lib/brands';
+import { faqJsonLd } from '../lib/hubcopy';
+
+const total = brands.length.toLocaleString('en');
+const sample = bySlug.get('spotify')!.palette[0];
+const [bg, text] = [`#${sample.hex}`, `#${sample.contrast.bestText}`];
+
+const command = 'npx -y brandhue-mcp';
+const server = { command: 'npx', args: ['-y', 'brandhue-mcp'] };
+const show = (config: object) => JSON.stringify(config, null, 2).replace(/\[\s+"-y",\s+"brandhue-mcp"\s+\]/, '["-y", "brandhue-mcp"]');
+const clients = [
+  { name: 'Claude Code', where: 'Run in a terminal', code: `claude mcp add --scope user brandhue -- ${command}` },
+  { name: 'Cursor', where: '~/.cursor/mcp.json', code: show({ mcpServers: { brandhue: server } }) },
+  { name: 'Claude Desktop', where: 'Settings → Developer → Edit Config', code: show({ mcpServers: { brandhue: server } }) },
+  { name: 'VS Code', where: '.vscode/mcp.json', code: show({ servers: { brandhue: { type: 'stdio', ...server } } }) },
+];
+const tools = [
+  { id: 'get_brand_colors', what: 'All colors of one brand: HEX, RGB, HSL, CMYK, nearest Pantone, contrast and the text color that reads best.', ask: "Make a sign-in button in Slack's colors" },
+  { id: 'search_brands', what: 'Brands by part of a name or by industry, with their HEX codes.', ask: 'Compare the colors of finance brands' },
+  { id: 'find_brands_by_color', what: 'The brands whose colors are closest to a HEX code.', ask: 'Which brands look like #6C5CE7?' },
+];
+const sections = [
+  {
+    h: 'Why not let the agent guess?',
+    p: [
+      'AI models recall HEX codes from their training data. Often the code is right, sometimes it is from an old logo or a few digits off, and you cannot tell which by looking at the answer.',
+      `With the BrandHue server connected, the agent looks the color up among ${total} brands. If a brand is not there, the agent is told so and gets similar names, not another brand's color.`,
+    ],
+  },
+  {
+    h: 'What to keep in mind',
+    p: [
+      'Colors come from Simple Icons and from palettes compiled by BrandHue. Pantone codes are the nearest match by calculation and CMYK is calculated from HEX. Check the official brand guidelines before print or commercial use.',
+    ],
+  },
+];
+const faq = [
+  { q: 'What is MCP?', a: 'The Model Context Protocol is an open standard that lets AI apps such as Claude, Cursor and VS Code use outside tools and data. An MCP server is a small program that offers those tools.' },
+  { q: 'What do I need to run it?', a: 'Node.js 20 or newer and an app that supports local MCP servers. The server is free and needs no account and no API key.' },
+  { q: 'What does the server send to BrandHue?', a: 'It downloads the public list of brands and the files of the brands you ask about. Searches run on your computer, and your prompts and code are never sent to BrandHue.' },
+  { q: 'It does not start on Windows. What can I do?', a: 'In the config file, set "command" to "cmd" and "args" to ["/c", "npx", "-y", "brandhue-mcp"]. Then restart the app.' },
+  { q: 'Can I use the data without MCP?', a: 'Yes. Every brand has a JSON file, for example /api/brands/spotify.json. The guide for agents and scripts is at /llms.txt.' },
+];
+---
+<Base
+  title="Brand Colors MCP Server for Claude & Cursor | BrandHue"
+  description={`Free MCP server that gives AI agents the exact HEX, RGB, CMYK and nearest Pantone colors of ${total} brands. Works with Claude, Cursor and VS Code.`}
+  image="/og/page-mcp.png"
+  jsonLd={faqJsonLd(faq)}
+>
+  <ListHero eyebrow="MCP server · free · no API key" title="Brand colors for AI agents" lede={`Connect Claude, Cursor or VS Code to BrandHue. Your agent looks up the exact colors of ${total} brands instead of guessing them.`} />
+
+  <section class="section">
+    <div class="wrap demo">
+      <p class="say">Make a button in Spotify's color.</p>
+      <p class="call mono"><span>get_brand_colors</span> → <button data-copy={bg} style={`background:${bg};color:${text}`} aria-label={`Copy ${bg}`}>{bg}</button> text {text}</p>
+      <p class="result"><span style={`background:${bg};color:${text}`}>Listen now</span></p>
+    </div>
+  </section>
+
+  <section class="section" id="install">
+    <div class="wrap">
+      <h2>Install</h2>
+      <ul class="clients">
+        {clients.map((c) => (
+          <li>
+            <div class="top"><h3>{c.name}</h3><button class="chip" data-copy={c.code} data-label={`${c.name} setup`} aria-label={`Copy ${c.name} setup`}>Copy</button></div>
+            <p class="mono where">{c.where}</p>
+            <pre tabindex="0"><code>{c.code}</code></pre>
+          </li>
+        ))}
+      </ul>
+      <p class="more mono"><a href="https://www.npmjs.com/package/brandhue-mcp" rel="noopener">brandhue-mcp on npm</a></p>
+    </div>
+  </section>
+
+  <section class="section" id="tools">
+    <div class="wrap">
+      <h2>What the agent can do</h2>
+      <ul class="tools">
+        {tools.map((t) => <li><h3 class="mono">{t.id}</h3><p>{t.what}</p><p class="ask">“{t.ask}”</p></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <HubContent sections={sections} faq={faq} />
+</Base>
+
+<style>
+  .demo { display: grid; justify-items: start; gap: 1.25rem; }
+  .demo p { margin: 0; }
+  .say { border: var(--line); background: #fff; box-shadow: var(--shadow); padding: 0.9rem 1.2rem; font-size: clamp(1.15rem, 2.2vw, 1.6rem); font-weight: 700; }
+  .call { line-height: 2; }
+  .call button { border: 2px solid var(--ink); padding: 0.1rem 0.5rem; font: 700 1em var(--mono); cursor: pointer; }
+  .result span { display: inline-block; padding: 0.9rem 2.2rem; border-radius: 999px; font-size: 1.15rem; font-weight: 700; }
+  .clients, .tools { list-style: none; padding: 0; margin: 2rem 0 0; display: grid; gap: 1.5rem; }
+  .clients { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+  .tools { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+  .clients li, .tools li { min-width: 0; border: var(--line); background: #fff; box-shadow: var(--shadow); padding: 1.1rem 1.2rem; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .clients h3 { font-size: 1.5rem; }
+  .where { margin: 0.6rem 0 0.9rem; font-size: 0.8rem; }
+  pre { margin: 0; padding: 0.9rem 1rem; background: var(--ink); color: var(--paper); overflow-x: auto; font-size: 0.85rem; line-height: 1.5; }
+  .more { margin: 2rem 0 0; }
+  .tools h3 { font-size: 1.05rem; letter-spacing: 0; line-height: 1.2; overflow-wrap: anywhere; }
+  .tools p { margin: 0.8rem 0 0; line-height: 1.45; }
+  .tools .ask { font-weight: 700; }
+</style>

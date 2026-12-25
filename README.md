@@ -35,6 +35,7 @@ CSS / SCSS / LESS / Stylus / Tailwind / JSON / Figma-token exports. Visitors can
   addresses and field names: add fields, do not rename or remove them.
 - `mcp/`: the `brandhue-mcp` npm package, an MCP server that reads these JSON files. Separate from the site: own `package.json`,
   tests with `npm test`, release with `npm publish` from that folder after raising `version`.
+  Its page on the site is `src/pages/mcp.astro`.
 - `src/lib/og.ts`: Open Graph and Pinterest (1000×1500) image renderer (satori + resvg).
 - `.github/workflows/deploy.yml`: GitHub Pages deploy on push to `main`.
 
